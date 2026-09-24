@@ -14,7 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      simulations: {
+        Row: {
+          champion: string | null
+          created_at: string
+          fourth: string[]
+          hosts: string[]
+          id: string
+          note: string | null
+          runner_up: string | null
+          teams: number
+          third: string[]
+          tournament_id: string
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          champion?: string | null
+          created_at?: string
+          fourth?: string[]
+          hosts?: string[]
+          id?: string
+          note?: string | null
+          runner_up?: string | null
+          teams?: number
+          third?: string[]
+          tournament_id: string
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          champion?: string | null
+          created_at?: string
+          fourth?: string[]
+          hosts?: string[]
+          id?: string
+          note?: string | null
+          runner_up?: string | null
+          teams?: number
+          third?: string[]
+          tournament_id?: string
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
