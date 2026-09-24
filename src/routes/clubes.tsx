@@ -23,7 +23,7 @@ export const Route = createFileRoute("/clubes")({
 });
 
 function Clubes() {
-  const [active, setActive] = useState(clubCompetitions[0].id);
+  const [active, setActive] = useState(clubCompetitions[0]!.id);
   const comp = clubCompetitions.find((c) => c.id === active)!;
 
   const counts = new Map<string, { titles: number; runnerUps: number }>();

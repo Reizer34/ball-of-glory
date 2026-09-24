@@ -227,7 +227,7 @@ function t(
     name,
     shortName,
     scope: "seleccion",
-    since: editions[0].year,
+    since: editions[0]?.year ?? 0,
     blurb,
     editions,
   };

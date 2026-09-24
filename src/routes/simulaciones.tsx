@@ -35,7 +35,7 @@ export const Route = createFileRoute("/simulaciones")({
 });
 
 const emptyForm = {
-  tournament_id: nationalTournaments[0].id,
+  tournament_id: nationalTournaments[0]!.id,
   year: 2030,
   hostsText: "",
   teams: 48,
