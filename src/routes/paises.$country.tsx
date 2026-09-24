@@ -1,0 +1,124 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useTournaments } from "@/lib/simulations";
+import { useAuth } from "@/lib/auth";
+import { placeLabel, resultsForCountry } from "@/data/compute";
+import { Medal, SectionTitle } from "@/components/PodiumBits";
+import { Badge } from "@/components/ui/badge";
+
+export const Route = createFileRoute("/paises/$country")({
+  loader: ({ params }) => ({ country: decodeURIComponent(params.country) }),
+  head: ({ loaderData }) => {
+    const c = loaderData?.country ?? "Selección";
+    return {
+      meta: [
+        { title: `${c} — Historial en torneos internacionales` },
+        {
+          name: "description",
+          content: `Todas las competiciones que jugó ${c}, el puesto obtenido en cada edición y sus puntos históricos.`,
+        },
+        { property: "og:title", content: `${c} — Historial en torneos internacionales` },
+        {
+          property: "og:description",
+          content: `Palmarés y puestos de ${c} torneo por torneo.`,
+        },
+      ],
+    };
+  },
+  component: CountryPage,
+});
+
+function CountryPage() {
+  const { country } = Route.useLoaderData();
+  const { user } = useAuth();
+  const tournaments = useTournaments(!!user);
+  const results = resultsForCountry(tournaments, country);
+
+  const gold = results.filter((r) => r.place === 1).length;
+  const silver = results.filter((r) => r.place === 2).length;
+  const bronze = results.filter((r) => r.place === 3).length;
+  const points = results.reduce((n, r) => n + r.points, 0);
+  const hosted = tournaments.flatMap((t) => t.editions).filter((e) => e.hosts.includes(country));
+
+  return (
+    <div>
+      <SectionTitle kicker="Historial" title={country} />
+
+      {results.length === 0 ? (
+        <p className="text-muted-foreground">
+          Todavía no hay resultados cargados entre los cuatro primeros puestos para esta selección.
+        </p>
+      ) : (
+        <>
+          <div className="mb-8 grid gap-4 sm:grid-cols-4">
+            {[
+              ["Títulos", gold, "text-gold"],
+              ["Subcampeonatos", silver, "text-silver"],
+              ["Terceros puestos", bronze, "text-bronze"],
+              ["Puntos históricos", points, "text-gradient-gold"],
+            ].map(([label, value, cls]) => (
+              <div key={label as string} className="surface-card px-4 py-4 text-center">
+                <p className={`font-display text-4xl ${cls}`}>{value as number}</p>
+                <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                  {label as string}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="surface-card overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-secondary/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Año</th>
+                  <th className="px-4 py-3">Torneo</th>
+                  <th className="px-4 py-3">Sede</th>
+                  <th className="px-4 py-3">Puesto</th>
+                  <th className="px-4 py-3 text-right">Puntos</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {results.map((r, i) => (
+                  <tr key={i} className="hover:bg-secondary/40">
+                    <td className="px-4 py-2 font-display text-lg">{r.edition.label}</td>
+                    <td className="px-4 py-2">
+                      {r.tournamentName}
+                      {r.edition.simulated && (
+                        <Badge variant="outline" className="ml-2 border-accent text-accent">
+                          sim
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-muted-foreground">
+                      {r.edition.hosts.join(", ") || "—"}
+                      {r.host && <span className="ml-2 text-accent">(local)</span>}
+                    </td>
+                    <td className="px-4 py-2">
+                      <span className="flex items-center gap-2">
+                        <Medal place={r.place as 1 | 2 | 3 | 4} />
+                        {placeLabel(r.place)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 text-right font-semibold">{r.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {hosted.length > 0 && (
+        <div className="mt-8">
+          <h2 className="mb-3 text-2xl">Ediciones organizadas ({hosted.length})</h2>
+          <div className="flex flex-wrap gap-2">
+            {hosted.map((e, i) => (
+              <Badge key={i} variant="secondary">
+                {e.label}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
