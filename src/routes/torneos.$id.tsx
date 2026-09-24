@@ -125,9 +125,8 @@ function TournamentPage() {
             ))}
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            Puntos por edición: el campeón suma tantos puntos como equipos participaron (ej.{" "}
-            {editionPoints({ ...t.editions[t.editions.length - 1], teams: 48 }, 1)} con 48
-            selecciones), el segundo uno menos, y así sucesivamente.
+            Puntos por edición: el campeón suma tantos puntos como equipos participaron (48 con 48
+            selecciones), el segundo uno menos, y así sucesivamente hasta el último con 1 punto.
           </p>
         </aside>
       </div>
