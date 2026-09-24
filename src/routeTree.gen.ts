@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MedalleroRouteImport } from './routes/medallero'
+import { Route as PremiosRouteImport } from './routes/premios'
 import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as PaisesIndexRouteImport } from './routes/paises.index'
+import { Route as PaisesCountryRouteImport } from './routes/paises.$country'
 import { Route as TorneosIndexRouteImport } from './routes/torneos.index'
 import { Route as TorneosIdRouteImport } from './routes/torneos.$id'
 
@@ -26,6 +28,11 @@ const MedalleroRoute = MedalleroRouteImport.update({
   path: '/medallero',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PremiosRoute = PremiosRouteImport.update({
+  id: '/premios',
+  path: '/premios',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RankingRoute = RankingRouteImport.update({
   id: '/ranking',
   path: '/ranking',
@@ -34,6 +41,11 @@ const RankingRoute = RankingRouteImport.update({
 const PaisesIndexRoute = PaisesIndexRouteImport.update({
   id: '/paises/',
   path: '/paises/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaisesCountryRoute = PaisesCountryRouteImport.update({
+  id: '/paises/$country',
+  path: '/paises/$country',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TorneosIndexRoute = TorneosIndexRouteImport.update({
@@ -50,7 +62,9 @@ const TorneosIdRoute = TorneosIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/medallero': typeof MedalleroRoute
+  '/premios': typeof PremiosRoute
   '/ranking': typeof RankingRoute
+  '/paises/$country': typeof PaisesCountryRoute
   '/torneos/$id': typeof TorneosIdRoute
   '/paises/': typeof PaisesIndexRoute
   '/torneos/': typeof TorneosIndexRoute
@@ -58,7 +72,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/medallero': typeof MedalleroRoute
+  '/premios': typeof PremiosRoute
   '/ranking': typeof RankingRoute
+  '/paises/$country': typeof PaisesCountryRoute
   '/torneos/$id': typeof TorneosIdRoute
   '/paises': typeof PaisesIndexRoute
   '/torneos': typeof TorneosIndexRoute
@@ -67,7 +83,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/medallero': typeof MedalleroRoute
+  '/premios': typeof PremiosRoute
   '/ranking': typeof RankingRoute
+  '/paises/$country': typeof PaisesCountryRoute
   '/torneos/$id': typeof TorneosIdRoute
   '/paises/': typeof PaisesIndexRoute
   '/torneos/': typeof TorneosIndexRoute
@@ -75,14 +93,31 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/medallero' | '/ranking' | '/torneos/$id' | '/paises/' | '/torneos/'
+    | '/'
+    | '/medallero'
+    | '/premios'
+    | '/ranking'
+    | '/paises/$country'
+    | '/torneos/$id'
+    | '/paises/'
+    | '/torneos/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/medallero' | '/ranking' | '/torneos/$id' | '/paises' | '/torneos'
+  to:
+    | '/'
+    | '/medallero'
+    | '/premios'
+    | '/ranking'
+    | '/paises/$country'
+    | '/torneos/$id'
+    | '/paises'
+    | '/torneos'
   id:
     | '__root__'
     | '/'
     | '/medallero'
+    | '/premios'
     | '/ranking'
+    | '/paises/$country'
     | '/torneos/$id'
     | '/paises/'
     | '/torneos/'
@@ -91,7 +126,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MedalleroRoute: typeof MedalleroRoute
+  PremiosRoute: typeof PremiosRoute
   RankingRoute: typeof RankingRoute
+  PaisesCountryRoute: typeof PaisesCountryRoute
   TorneosIdRoute: typeof TorneosIdRoute
   PaisesIndexRoute: typeof PaisesIndexRoute
   TorneosIndexRoute: typeof TorneosIndexRoute
@@ -113,6 +150,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MedalleroRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/premios': {
+      id: '/premios'
+      path: '/premios'
+      fullPath: '/premios'
+      preLoaderRoute: typeof PremiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ranking': {
       id: '/ranking'
       path: '/ranking'
@@ -125,6 +169,13 @@ declare module '@tanstack/react-router' {
       path: '/paises'
       fullPath: '/paises/'
       preLoaderRoute: typeof PaisesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/paises/$country': {
+      id: '/paises/$country'
+      path: '/paises/$country'
+      fullPath: '/paises/$country'
+      preLoaderRoute: typeof PaisesCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/torneos/': {
@@ -147,7 +198,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MedalleroRoute: MedalleroRoute,
+  PremiosRoute: PremiosRoute,
   RankingRoute: RankingRoute,
+  PaisesCountryRoute: PaisesCountryRoute,
   TorneosIdRoute: TorneosIdRoute,
   PaisesIndexRoute: PaisesIndexRoute,
   TorneosIndexRoute: TorneosIndexRoute,
