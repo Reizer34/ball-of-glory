@@ -9,6 +9,7 @@ export type Edition = {
   fourth: string[];
   pending: boolean;
   note?: string;
+  simulated?: boolean;
 };
 
 export type Tournament = {
