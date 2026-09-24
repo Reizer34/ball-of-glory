@@ -3,7 +3,7 @@ export type ClubEdition = {
   label: string;
   champion: string | null;
   runnerUp: string | null;
-  note?: string;
+  note?: string | undefined;
 };
 
 export type ClubCompetition = {

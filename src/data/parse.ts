@@ -8,8 +8,8 @@ export type Edition = {
   third: string[];
   fourth: string[];
   pending: boolean;
-  note?: string;
-  simulated?: boolean;
+  note?: string | undefined;
+  simulated?: boolean | undefined;
 };
 
 export type Tournament = {
