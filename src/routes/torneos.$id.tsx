@@ -3,7 +3,7 @@ import { nationalTournaments } from "@/data/nations";
 import { useTournaments } from "@/lib/simulations";
 import { useAuth } from "@/lib/auth";
 import { Medal, SectionTitle, TeamLink } from "@/components/PodiumBits";
-import { buildMedalTable, editionPoints } from "@/data/compute";
+import { buildMedalTable } from "@/data/compute";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/torneos/$id")({
