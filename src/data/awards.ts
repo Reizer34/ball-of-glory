@@ -10,8 +10,13 @@ function parse(raw: string): AwardWinner[] {
     .trim()
     .split("\n")
     .map((row) => {
-      const [y, player, country, detail] = row.split("|").map((s) => s.trim());
-      return { year: Number(y), player, country, detail: detail || "" };
+      const parts = row.split("|").map((s) => s.trim());
+      return {
+        year: Number(parts[0] ?? 0),
+        player: parts[1] ?? "",
+        country: parts[2] ?? "",
+        detail: parts[3] ?? "",
+      };
     });
 }
 

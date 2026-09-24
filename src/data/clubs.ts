@@ -19,7 +19,11 @@ function parse(raw: string): ClubEdition[] {
     .trim()
     .split("\n")
     .map((row) => {
-      const [y, champ, runner, note] = row.split("|").map((s) => s.trim());
+      const parts = row.split("|").map((s) => s.trim());
+      const y = parts[0] ?? "";
+      const champ = parts[1] ?? "";
+      const runner = parts[2] ?? "";
+      const note = parts[3] ?? "";
       return {
         year: Number(y.replace(/[^0-9]/g, "")),
         label: y,
