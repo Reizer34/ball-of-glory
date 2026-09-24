@@ -10,33 +10,167 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClubesRouteImport } from './routes/clubes'
+import { Route as MedalleroRouteImport } from './routes/medallero'
+import { Route as PremiosRouteImport } from './routes/premios'
+import { Route as RankingRouteImport } from './routes/ranking'
+import { Route as SimulacionesRouteImport } from './routes/simulaciones'
+import { Route as PaisesIndexRouteImport } from './routes/paises.index'
+import { Route as PaisesCountryRouteImport } from './routes/paises.$country'
+import { Route as TorneosIndexRouteImport } from './routes/torneos.index'
+import { Route as TorneosIdRouteImport } from './routes/torneos.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubesRoute = ClubesRouteImport.update({
+  id: '/clubes',
+  path: '/clubes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MedalleroRoute = MedalleroRouteImport.update({
+  id: '/medallero',
+  path: '/medallero',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PremiosRoute = PremiosRouteImport.update({
+  id: '/premios',
+  path: '/premios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RankingRoute = RankingRouteImport.update({
+  id: '/ranking',
+  path: '/ranking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SimulacionesRoute = SimulacionesRouteImport.update({
+  id: '/simulaciones',
+  path: '/simulaciones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaisesIndexRoute = PaisesIndexRouteImport.update({
+  id: '/paises/',
+  path: '/paises/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaisesCountryRoute = PaisesCountryRouteImport.update({
+  id: '/paises/$country',
+  path: '/paises/$country',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TorneosIndexRoute = TorneosIndexRouteImport.update({
+  id: '/torneos/',
+  path: '/torneos/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TorneosIdRoute = TorneosIdRouteImport.update({
+  id: '/torneos/$id',
+  path: '/torneos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/clubes': typeof ClubesRoute
+  '/medallero': typeof MedalleroRoute
+  '/premios': typeof PremiosRoute
+  '/ranking': typeof RankingRoute
+  '/simulaciones': typeof SimulacionesRoute
+  '/paises/$country': typeof PaisesCountryRoute
+  '/torneos/$id': typeof TorneosIdRoute
+  '/paises/': typeof PaisesIndexRoute
+  '/torneos/': typeof TorneosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/clubes': typeof ClubesRoute
+  '/medallero': typeof MedalleroRoute
+  '/premios': typeof PremiosRoute
+  '/ranking': typeof RankingRoute
+  '/simulaciones': typeof SimulacionesRoute
+  '/paises/$country': typeof PaisesCountryRoute
+  '/torneos/$id': typeof TorneosIdRoute
+  '/paises': typeof PaisesIndexRoute
+  '/torneos': typeof TorneosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/clubes': typeof ClubesRoute
+  '/medallero': typeof MedalleroRoute
+  '/premios': typeof PremiosRoute
+  '/ranking': typeof RankingRoute
+  '/simulaciones': typeof SimulacionesRoute
+  '/paises/$country': typeof PaisesCountryRoute
+  '/torneos/$id': typeof TorneosIdRoute
+  '/paises/': typeof PaisesIndexRoute
+  '/torneos/': typeof TorneosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/clubes'
+    | '/medallero'
+    | '/premios'
+    | '/ranking'
+    | '/simulaciones'
+    | '/paises/$country'
+    | '/torneos/$id'
+    | '/paises/'
+    | '/torneos/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/clubes'
+    | '/medallero'
+    | '/premios'
+    | '/ranking'
+    | '/simulaciones'
+    | '/paises/$country'
+    | '/torneos/$id'
+    | '/paises'
+    | '/torneos'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/clubes'
+    | '/medallero'
+    | '/premios'
+    | '/ranking'
+    | '/simulaciones'
+    | '/paises/$country'
+    | '/torneos/$id'
+    | '/paises/'
+    | '/torneos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
+  ClubesRoute: typeof ClubesRoute
+  MedalleroRoute: typeof MedalleroRoute
+  PremiosRoute: typeof PremiosRoute
+  RankingRoute: typeof RankingRoute
+  SimulacionesRoute: typeof SimulacionesRoute
+  PaisesCountryRoute: typeof PaisesCountryRoute
+  TorneosIdRoute: typeof TorneosIdRoute
+  PaisesIndexRoute: typeof PaisesIndexRoute
+  TorneosIndexRoute: typeof TorneosIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +182,91 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubes': {
+      id: '/clubes'
+      path: '/clubes'
+      fullPath: '/clubes'
+      preLoaderRoute: typeof ClubesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/medallero': {
+      id: '/medallero'
+      path: '/medallero'
+      fullPath: '/medallero'
+      preLoaderRoute: typeof MedalleroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/premios': {
+      id: '/premios'
+      path: '/premios'
+      fullPath: '/premios'
+      preLoaderRoute: typeof PremiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ranking': {
+      id: '/ranking'
+      path: '/ranking'
+      fullPath: '/ranking'
+      preLoaderRoute: typeof RankingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/simulaciones': {
+      id: '/simulaciones'
+      path: '/simulaciones'
+      fullPath: '/simulaciones'
+      preLoaderRoute: typeof SimulacionesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/paises/': {
+      id: '/paises/'
+      path: '/paises'
+      fullPath: '/paises/'
+      preLoaderRoute: typeof PaisesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/paises/$country': {
+      id: '/paises/$country'
+      path: '/paises/$country'
+      fullPath: '/paises/$country'
+      preLoaderRoute: typeof PaisesCountryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/torneos/': {
+      id: '/torneos/'
+      path: '/torneos'
+      fullPath: '/torneos/'
+      preLoaderRoute: typeof TorneosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/torneos/$id': {
+      id: '/torneos/$id'
+      path: '/torneos/$id'
+      fullPath: '/torneos/$id'
+      preLoaderRoute: typeof TorneosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
+  ClubesRoute: ClubesRoute,
+  MedalleroRoute: MedalleroRoute,
+  PremiosRoute: PremiosRoute,
+  RankingRoute: RankingRoute,
+  SimulacionesRoute: SimulacionesRoute,
+  PaisesCountryRoute: PaisesCountryRoute,
+  TorneosIdRoute: TorneosIdRoute,
+  PaisesIndexRoute: PaisesIndexRoute,
+  TorneosIndexRoute: TorneosIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
