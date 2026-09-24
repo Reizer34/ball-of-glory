@@ -1,0 +1,278 @@
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { nationalTournaments } from "@/data/nations";
+import { useAuth } from "@/lib/auth";
+import {
+  useDeleteSimulation,
+  useSaveSimulation,
+  useSimulations,
+  type SimulationRow,
+} from "@/lib/simulations";
+import { SectionTitle } from "@/components/PodiumBits";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export const Route = createFileRoute("/simulaciones")({
+  head: () => ({
+    meta: [
+      { title: "Mis simulaciones — Palmarés Mundial" },
+      {
+        name: "description",
+        content:
+          "Creá ediciones futuras ficticias de cualquier torneo y mirá cómo cambian el medallero y la tabla histórica.",
+      },
+      { property: "og:title", content: "Mis simulaciones" },
+      {
+        property: "og:description",
+        content: "Inventá el futuro de los grandes torneos y guardá tus resultados.",
+      },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: Simulaciones,
+});
+
+const emptyForm = {
+  tournament_id: nationalTournaments[0].id,
+  year: 2030,
+  hostsText: "",
+  teams: 48,
+  champion: "",
+  runner_up: "",
+  thirdText: "",
+  fourthText: "",
+  note: "",
+};
+
+function Simulaciones() {
+  const { user, loading } = useAuth();
+  const { data: sims } = useSimulations();
+  const save = useSaveSimulation();
+  const del = useDeleteSimulation();
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | undefined>();
+
+  if (loading) return <p className="text-muted-foreground">Cargando...</p>;
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-lg text-center">
+        <SectionTitle kicker="Privado" title="Tus simulaciones" />
+        <p className="mb-6 text-muted-foreground">
+          Entrá a tu cuenta para inventar torneos futuros. Solo vos vas a ver lo que guardes.
+        </p>
+        <Button asChild>
+          <Link to="/auth">Entrar</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const list = (l: string) =>
+    l
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  function edit(s: SimulationRow) {
+    setEditingId(s.id);
+    setForm({
+      tournament_id: s.tournament_id,
+      year: s.year,
+      hostsText: (s.hosts ?? []).join(", "),
+      teams: s.teams,
+      champion: s.champion ?? "",
+      runner_up: s.runner_up ?? "",
+      thirdText: (s.third ?? []).join(", "),
+      fourthText: (s.fourth ?? []).join(", "),
+      note: s.note ?? "",
+    });
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await save.mutateAsync({
+        id: editingId,
+        tournament_id: form.tournament_id,
+        year: Number(form.year),
+        hosts: list(form.hostsText),
+        teams: Number(form.teams),
+        champion: form.champion || null,
+        runner_up: form.runner_up || null,
+        third: list(form.thirdText),
+        fourth: list(form.fourthText),
+        note: form.note || null,
+      });
+      toast.success(editingId ? "Simulación actualizada" : "Simulación guardada");
+      setForm(emptyForm);
+      setEditingId(undefined);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo guardar");
+    }
+  }
+
+  return (
+    <div>
+      <SectionTitle kicker="Torneos ficticios" title="Mis simulaciones" />
+      <p className="-mt-3 mb-8 max-w-3xl text-sm text-muted-foreground">
+        Inventá ediciones futuras de cualquier torneo. Se guardan en tu cuenta y podés sumarlas al
+        medallero y a la tabla histórica con el interruptor “Incluir mis simulaciones”.
+      </p>
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+        <form onSubmit={submit} className="surface-card space-y-4 p-6">
+          <div>
+            <Label>Torneo</Label>
+            <select
+              value={form.tournament_id}
+              onChange={(e) => setForm({ ...form, tournament_id: e.target.value })}
+              className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
+            >
+              {nationalTournaments.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.shortName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="year">Año</Label>
+              <Input
+                id="year"
+                type="number"
+                value={form.year}
+                onChange={(e) => setForm({ ...form, year: Number(e.target.value) })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="teams">Equipos participantes</Label>
+              <Input
+                id="teams"
+                type="number"
+                value={form.teams}
+                onChange={(e) => setForm({ ...form, teams: Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="hosts">Sedes (separadas por coma)</Label>
+            <Input
+              id="hosts"
+              value={form.hostsText}
+              onChange={(e) => setForm({ ...form, hostsText: e.target.value })}
+              placeholder="España, Portugal, Marruecos"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="champ">Campeón</Label>
+              <Input
+                id="champ"
+                value={form.champion}
+                onChange={(e) => setForm({ ...form, champion: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="run">Subcampeón</Label>
+              <Input
+                id="run"
+                value={form.runner_up}
+                onChange={(e) => setForm({ ...form, runner_up: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="third">Tercero(s)</Label>
+              <Input
+                id="third"
+                value={form.thirdText}
+                onChange={(e) => setForm({ ...form, thirdText: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="fourth">Cuarto(s)</Label>
+              <Input
+                id="fourth"
+                value={form.fourthText}
+                onChange={(e) => setForm({ ...form, fourthText: e.target.value })}
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="note">Nota</Label>
+            <Input
+              id="note"
+              value={form.note}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={save.isPending}>
+              {editingId ? "Guardar cambios" : "Agregar simulación"}
+            </Button>
+            {editingId && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setEditingId(undefined);
+                  setForm(emptyForm);
+                }}
+              >
+                Cancelar
+              </Button>
+            )}
+          </div>
+        </form>
+
+        <div>
+          <h2 className="mb-3 text-2xl">Guardadas ({sims?.length ?? 0})</h2>
+          {!sims?.length && (
+            <p className="text-sm text-muted-foreground">Todavía no creaste ninguna simulación.</p>
+          )}
+          <div className="space-y-3">
+            {sims?.map((s) => {
+              const t = nationalTournaments.find((x) => x.id === s.tournament_id);
+              return (
+                <div key={s.id} className="surface-card p-4">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-display text-2xl text-primary">{s.year}</span>
+                    <span className="font-semibold">{t?.shortName ?? s.tournament_id}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {s.hosts?.join(", ")} · {s.teams} equipos
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm">
+                    <span className="text-gold">🥇 {s.champion ?? "—"}</span>{" "}
+                    <span className="text-silver">🥈 {s.runner_up ?? "—"}</span>{" "}
+                    <span className="text-bronze">🥉 {s.third?.join(", ") || "—"}</span>{" "}
+                    <span className="text-muted-foreground">4º {s.fourth?.join(", ") || "—"}</span>
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => edit(s)}>
+                      Editar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => {
+                        void del.mutateAsync(s.id).then(() => toast.success("Eliminada"));
+                      }}
+                    >
+                      Borrar
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

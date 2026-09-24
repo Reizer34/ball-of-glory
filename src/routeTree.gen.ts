@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClubesRouteImport } from './routes/clubes'
 import { Route as MedalleroRouteImport } from './routes/medallero'
 import { Route as PremiosRouteImport } from './routes/premios'
 import { Route as RankingRouteImport } from './routes/ranking'
@@ -21,6 +23,16 @@ import { Route as TorneosIdRouteImport } from './routes/torneos.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubesRoute = ClubesRouteImport.update({
+  id: '/clubes',
+  path: '/clubes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MedalleroRoute = MedalleroRouteImport.update({
@@ -61,6 +73,8 @@ const TorneosIdRoute = TorneosIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/clubes': typeof ClubesRoute
   '/medallero': typeof MedalleroRoute
   '/premios': typeof PremiosRoute
   '/ranking': typeof RankingRoute
@@ -71,6 +85,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/clubes': typeof ClubesRoute
   '/medallero': typeof MedalleroRoute
   '/premios': typeof PremiosRoute
   '/ranking': typeof RankingRoute
@@ -82,6 +98,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/clubes': typeof ClubesRoute
   '/medallero': typeof MedalleroRoute
   '/premios': typeof PremiosRoute
   '/ranking': typeof RankingRoute
@@ -94,6 +112,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
+    | '/clubes'
     | '/medallero'
     | '/premios'
     | '/ranking'
@@ -104,6 +124,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
+    | '/clubes'
     | '/medallero'
     | '/premios'
     | '/ranking'
@@ -114,6 +136,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/auth'
+    | '/clubes'
     | '/medallero'
     | '/premios'
     | '/ranking'
@@ -125,6 +149,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
+  ClubesRoute: typeof ClubesRoute
   MedalleroRoute: typeof MedalleroRoute
   PremiosRoute: typeof PremiosRoute
   RankingRoute: typeof RankingRoute
@@ -141,6 +167,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubes': {
+      id: '/clubes'
+      path: '/clubes'
+      fullPath: '/clubes'
+      preLoaderRoute: typeof ClubesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/medallero': {
@@ -197,6 +237,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
+  ClubesRoute: ClubesRoute,
   MedalleroRoute: MedalleroRoute,
   PremiosRoute: PremiosRoute,
   RankingRoute: RankingRoute,
