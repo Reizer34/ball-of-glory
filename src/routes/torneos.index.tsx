@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
 import { SectionTitle } from "@/components/PodiumBits";
 
-export const Route = createFileRoute("/torneos")({
+export const Route = createFileRoute("/torneos/")({
   head: () => ({
     meta: [
       { title: "Torneos de selecciones — Palmarés Mundial" },
