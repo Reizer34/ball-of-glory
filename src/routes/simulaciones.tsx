@@ -95,7 +95,7 @@ function Simulaciones() {
     e.preventDefault();
     try {
       await save.mutateAsync({
-        id: editingId,
+        ...(editingId ? { id: editingId } : {}),
         tournament_id: form.tournament_id,
         year: Number(form.year),
         hosts: list(form.hostsText),
