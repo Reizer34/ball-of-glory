@@ -29,9 +29,15 @@ export type Tournament = {
  */
 export function parseEditions(rows: string[]): Edition[] {
   return rows.map((row) => {
-    const [y, hosts, teams, champ, runner, third, fourth, note] = row
-      .split("|")
-      .map((s) => s.trim());
+    const parts = row.split("|").map((s) => s.trim());
+    const y = parts[0] ?? "";
+    const hosts = parts[1] ?? "";
+    const teams = parts[2] ?? "";
+    const champ = parts[3] ?? "";
+    const runner = parts[4] ?? "";
+    const third = parts[5] ?? "";
+    const fourth = parts[6] ?? "";
+    const note = parts[7] ?? "";
     const pending = champ === "?" || champ === "";
     return {
       year: Number(y.replace(/[^0-9]/g, "")),
