@@ -117,6 +117,7 @@ function AuthPage() {
         </Button>
 
         <button
+          type="button"
           className="mt-4 w-full text-center text-sm text-muted-foreground hover:text-primary"
           onClick={() => setMode(mode === "login" ? "signup" : "login")}
         >
