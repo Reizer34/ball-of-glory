@@ -22,6 +22,26 @@ export type CountryResult = {
   host: boolean;
 };
 
+/** Países cuyos títulos se suman a su sucesor. */
+export const successors: Record<string, string> = {
+  "Alemania Federal": "Alemania",
+  "Alemania Occidental": "Alemania",
+  Yugoslavia: "Serbia",
+  "Serbia y Montenegro": "Serbia",
+  Checoslovaquia: "República Checa",
+  "Unión Soviética": "Rusia",
+  CEI: "Rusia",
+  Zaire: "RD Congo",
+  "Indias Orientales Neerlandesas": "Indonesia",
+};
+
+export const canonicalTeam = (name: string) => successors[name] ?? name;
+
+export const predecessorsOf = (name: string) =>
+  Object.entries(successors)
+    .filter(([, v]) => v === name)
+    .map(([k]) => k);
+
 export function editionPoints(edition: Edition, place: number): number {
   if (!edition.teams) return 0;
   return Math.max(edition.teams - (place - 1), 0);
@@ -29,10 +49,11 @@ export function editionPoints(edition: Edition, place: number): number {
 
 export function placementsOf(edition: Edition): { team: string; place: number }[] {
   const out: { team: string; place: number }[] = [];
-  if (edition.champion) out.push({ team: edition.champion, place: 1 });
-  if (edition.runnerUp) out.push({ team: edition.runnerUp, place: 2 });
-  edition.third.forEach((t) => out.push({ team: t, place: 3 }));
-  edition.fourth.forEach((t) => out.push({ team: t, place: 4 }));
+  const c = canonicalTeam;
+  if (edition.champion) out.push({ team: c(edition.champion), place: 1 });
+  if (edition.runnerUp) out.push({ team: c(edition.runnerUp), place: 2 });
+  edition.third.forEach((t) => out.push({ team: c(t), place: 3 }));
+  edition.fourth.forEach((t) => out.push({ team: c(t), place: 4 }));
   return out;
 }
 
@@ -50,7 +71,7 @@ export function buildMedalTable(tournaments: Tournament[]): MedalRow[] {
   for (const t of tournaments) {
     for (const e of t.editions) {
       for (const h of e.hosts) {
-        if (h && !h.startsWith("Varias") && !h.startsWith("Ida")) row(h).hosted += 1;
+        if (h && !h.startsWith("Varias") && !h.startsWith("Ida")) row(canonicalTeam(h)).hosted += 1;
       }
       if (e.pending) continue;
       for (const p of placementsOf(e)) {
@@ -82,7 +103,7 @@ export function resultsForCountry(tournaments: Tournament[], country: string): C
   const out: CountryResult[] = [];
   for (const t of tournaments) {
     for (const e of t.editions) {
-      const host = e.hosts.includes(country);
+      const host = e.hosts.map(canonicalTeam).includes(country);
       for (const p of placementsOf(e)) {
         if (p.team !== country) continue;
         out.push({
