@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { clubCompetitions } from "@/data/clubs";
+import { useAuth } from "@/lib/auth";
+import { useClubCompetitions } from "@/lib/simulations";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { SectionTitle } from "@/components/PodiumBits";
 
 export const Route = createFileRoute("/clubes")({
@@ -10,7 +14,7 @@ export const Route = createFileRoute("/clubes")({
       {
         name: "description",
         content:
-          "Campeones y subcampeones de la Champions League, Premier League, FA Cup, Supercopa de la UEFA, Copa Intercontinental, Mundial de Clubes y Finalissima.",
+          "Campeones y subcampeones de la Champions League, Premier League, FA Cup, Supercopa de la UEFA, Copa Intercontinental y Mundial de Clubes.",
       },
       { property: "og:title", content: "Palmarés de clubes" },
       {
@@ -23,6 +27,9 @@ export const Route = createFileRoute("/clubes")({
 });
 
 function Clubes() {
+  const { user } = useAuth();
+  const [withSims, setWithSims] = useState(false);
+  const clubCompetitions = useClubCompetitions(withSims && !!user);
   const [active, setActive] = useState(clubCompetitions[0]!.id);
   const comp = clubCompetitions.find((c) => c.id === active)!;
 
@@ -65,26 +72,45 @@ function Clubes() {
       </div>
 
       <h2 className="text-3xl">{comp.name}</h2>
-      <p className="mb-6 text-sm text-muted-foreground">{comp.blurb}</p>
+      <p className="mb-4 text-sm text-muted-foreground">{comp.blurb}</p>
+      {user && (
+        <div className="mb-6 flex items-center gap-2">
+          <Switch id="sims" checked={withSims} onCheckedChange={setWithSims} />
+          <Label htmlFor="sims" className="text-sm text-muted-foreground">
+            Incluir mis simulaciones
+          </Label>
+        </div>
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
-        <div className="surface-card overflow-hidden">
+        <div className="surface-card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-secondary/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Año</th>
                 <th className="px-4 py-3">Campeón</th>
                 <th className="px-4 py-3">Subcampeón</th>
+                <th className="px-4 py-3">3º / Semifinal</th>
+                <th className="px-4 py-3">4º</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
               {[...comp.editions].reverse().map((e) => (
-                <tr key={e.label} className="hover:bg-secondary/40">
-                  <td className="px-4 py-2 font-display text-lg">{e.label}</td>
+                <tr key={`${e.label}-${e.simulated ? "s" : "o"}`} className="hover:bg-secondary/40">
+                  <td className="px-4 py-2 font-display text-lg">
+                    {e.label}
+                    {e.simulated && (
+                      <Badge variant="outline" className="ml-2 border-accent text-accent">
+                        sim
+                      </Badge>
+                    )}
+                  </td>
                   <td className="px-4 py-2 font-semibold text-gold">
                     {e.champion ?? <span className="italic text-muted-foreground">{e.note}</span>}
                   </td>
                   <td className="px-4 py-2 text-silver">{e.runnerUp ?? "—"}</td>
+                  <td className="px-4 py-2 text-bronze">{e.third.join(", ") || "—"}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{e.fourth.join(", ") || "—"}</td>
                 </tr>
               ))}
             </tbody>

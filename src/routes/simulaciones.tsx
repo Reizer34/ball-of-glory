@@ -3,7 +3,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { nationalTournaments } from "@/data/nations";
 import { useAuth } from "@/lib/auth";
+import { clubCompetitions } from "@/data/clubs";
+import { awardIds, ballonDOr, goldenShoe } from "@/data/awards";
 import {
+  EDITABLE_FROM,
+  kindOf,
+  useSimCutoff,
   useDeleteSimulation,
   useSaveSimulation,
   useSimulations,
@@ -34,6 +39,14 @@ export const Route = createFileRoute("/simulaciones")({
   component: Simulaciones,
 });
 
+const options = [
+  ...nationalTournaments.map((t) => ({ id: t.id, name: t.shortName, group: "Selecciones", years: t.editions.map((e) => e.year) })),
+  ...clubCompetitions.map((c) => ({ id: c.id, name: c.shortName, group: "Clubes", years: c.editions.map((e) => e.year) })),
+  { id: awardIds.ballon, name: "Balón de Oro", group: "Premios", years: ballonDOr.map((e) => e.year) },
+  { id: awardIds.shoe, name: "Bota de Oro", group: "Premios", years: goldenShoe.map((e) => e.year) },
+];
+const nameOf = (id: string) => options.find((o) => o.id === id)?.name ?? id;
+
 const emptyForm = {
   tournament_id: nationalTournaments[0]!.id,
   year: 2030,
@@ -53,6 +66,17 @@ function Simulaciones() {
   const del = useDeleteSimulation();
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | undefined>();
+  const [cutoff, setCutoff] = useSimCutoff();
+  const kind = kindOf(form.tournament_id);
+  const replaces =
+    form.year >= EDITABLE_FROM &&
+    options.find((o) => o.id === form.tournament_id)?.years.includes(Number(form.year));
+  const L =
+    kind === "award"
+      ? { champ: "Ganador", run: "Segundo", third: "Tercero", note: "Club / goles" }
+      : kind === "club"
+        ? { champ: "Campeón", run: "Subcampeón", third: "Tercero(s) / semifinalistas", note: "Nota" }
+        : { champ: "Campeón", run: "Subcampeón", third: "Tercero(s)", note: "Nota" };
 
   if (loading) return <p className="text-muted-foreground">Cargando...</p>;
 
@@ -99,7 +123,7 @@ function Simulaciones() {
         tournament_id: form.tournament_id,
         year: Number(form.year),
         hosts: list(form.hostsText),
-        teams: Number(form.teams),
+        teams: kind === "nation" ? Number(form.teams) : kind === "club" ? 2 : 0,
         champion: form.champion || null,
         runner_up: form.runner_up || null,
         third: list(form.thirdText),
@@ -122,19 +146,44 @@ function Simulaciones() {
         medallero y a la tabla histórica con el interruptor “Incluir mis simulaciones”.
       </p>
 
+      <div className="surface-card mb-8 flex flex-wrap items-center gap-3 p-4 text-sm">
+        <span className="font-semibold">Empezar la simulación desde:</span>
+        <select
+          value={cutoff ?? ""}
+          onChange={(e) => setCutoff(e.target.value ? Number(e.target.value) : null)}
+          className="rounded-md border border-input bg-card px-3 py-2 text-sm"
+        >
+          <option value="">Mostrar todos los datos oficiales</option>
+          {Array.from({ length: 2026 - EDITABLE_FROM + 1 }, (_, i) => EDITABLE_FROM + i).map((y) => (
+            <option key={y} value={y}>
+              {y} (ocultar oficiales desde {y})
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-muted-foreground">
+          Además, cualquier simulación desde {EDITABLE_FROM} con el mismo año que una edición oficial la reemplaza.
+        </span>
+      </div>
+
       <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
         <form onSubmit={submit} className="surface-card space-y-4 p-6">
           <div>
-            <Label>Torneo</Label>
+            <Label>Competición</Label>
             <select
               value={form.tournament_id}
               onChange={(e) => setForm({ ...form, tournament_id: e.target.value })}
               className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             >
-              {nationalTournaments.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.shortName}
-                </option>
+              {["Selecciones", "Clubes", "Premios"].map((g) => (
+                <optgroup key={g} label={g}>
+                  {options
+                    .filter((o) => o.group === g)
+                    .map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -148,7 +197,7 @@ function Simulaciones() {
                 onChange={(e) => setForm({ ...form, year: Number(e.target.value) })}
               />
             </div>
-            <div>
+            <div className={kind === "nation" ? "" : "hidden"}>
               <Label htmlFor="teams">Equipos participantes</Label>
               <Input
                 id="teams"
@@ -158,8 +207,13 @@ function Simulaciones() {
               />
             </div>
           </div>
-          <div>
-            <Label htmlFor="hosts">Sedes (separadas por coma)</Label>
+          {replaces && (
+            <p className="rounded-md border border-accent/50 px-3 py-2 text-xs text-accent">
+              Ya existe un resultado oficial para {form.year}: tu simulación lo va a reemplazar.
+            </p>
+          )}
+          <div className={kind === "club" ? "hidden" : ""}>
+            <Label htmlFor="hosts">{kind === "award" ? "País del ganador" : "Sedes (separadas por coma)"}</Label>
             <Input
               id="hosts"
               value={form.hostsText}
@@ -169,7 +223,7 @@ function Simulaciones() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="champ">Campeón</Label>
+              <Label htmlFor="champ">{L.champ}</Label>
               <Input
                 id="champ"
                 value={form.champion}
@@ -177,7 +231,7 @@ function Simulaciones() {
               />
             </div>
             <div>
-              <Label htmlFor="run">Subcampeón</Label>
+              <Label htmlFor="run">{L.run}</Label>
               <Input
                 id="run"
                 value={form.runner_up}
@@ -187,14 +241,14 @@ function Simulaciones() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="third">Tercero(s)</Label>
+              <Label htmlFor="third">{L.third}</Label>
               <Input
                 id="third"
                 value={form.thirdText}
                 onChange={(e) => setForm({ ...form, thirdText: e.target.value })}
               />
             </div>
-            <div>
+            <div className={kind === "award" ? "hidden" : ""}>
               <Label htmlFor="fourth">Cuarto(s)</Label>
               <Input
                 id="fourth"
@@ -204,7 +258,7 @@ function Simulaciones() {
             </div>
           </div>
           <div>
-            <Label htmlFor="note">Nota</Label>
+            <Label htmlFor="note">{L.note}</Label>
             <Input
               id="note"
               value={form.note}
@@ -237,14 +291,14 @@ function Simulaciones() {
           )}
           <div className="space-y-3">
             {sims?.map((s) => {
-              const t = nationalTournaments.find((x) => x.id === s.tournament_id);
               return (
                 <div key={s.id} className="surface-card p-4">
                   <div className="flex items-baseline gap-3">
                     <span className="font-display text-2xl text-primary">{s.year}</span>
-                    <span className="font-semibold">{t?.shortName ?? s.tournament_id}</span>
+                    <span className="font-semibold">{nameOf(s.tournament_id)}</span>
                     <span className="text-xs text-muted-foreground">
-                      {s.hosts?.join(", ")} · {s.teams} equipos
+                      {s.hosts?.join(", ")}
+                      {kindOf(s.tournament_id) === "nation" && ` · ${s.teams} equipos`}
                     </span>
                   </div>
                   <p className="mt-2 text-sm">

@@ -23,7 +23,7 @@ const worldCup = `
 2014|Brasil|32|Alemania|Argentina|Países Bajos|Brasil
 2018|Rusia|32|Francia|Croacia|Bélgica|Inglaterra
 2022|Catar|32|Argentina|Francia|Croacia|Marruecos
-2026|Estados Unidos,Canadá,México|48|?|?|?|?|Resultado por confirmar
+2026|Estados Unidos,Canadá,México|48|España|Argentina|Inglaterra|Francia
 `;
 
 const copaAmerica = `
@@ -153,7 +153,7 @@ const afcon = `
 2019|Egipto|24|Argelia|Senegal|Nigeria|Túnez
 2021|Camerún|24|Senegal|Egipto|Camerún|Burkina Faso|Disputada en 2022
 2023|Costa de Marfil|24|Costa de Marfil|Nigeria|Sudáfrica|RD Congo|Disputada en 2024
-2025|Marruecos|24|?|?|?|?|Resultado por confirmar
+2025|Marruecos|24|Marruecos|Senegal|Nigeria|Egipto
 `;
 
 const ofc = `

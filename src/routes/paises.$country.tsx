@@ -1,12 +1,13 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTournaments } from "@/lib/simulations";
 import { useAuth } from "@/lib/auth";
-import { placeLabel, resultsForCountry } from "@/data/compute";
+import { canonicalTeam, placeLabel, predecessorsOf, resultsForCountry } from "@/data/compute";
 import { Medal, SectionTitle } from "@/components/PodiumBits";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/paises/$country")({
-  loader: ({ params }) => ({ country: decodeURIComponent(params.country) }),
+  loader: ({ params }) => ({ country: canonicalTeam(decodeURIComponent(params.country)) }),
   head: ({ loaderData }) => {
     const c = loaderData?.country ?? "Selección";
     return {
@@ -31,17 +32,43 @@ function CountryPage() {
   const { country } = Route.useLoaderData();
   const { user } = useAuth();
   const tournaments = useTournaments(!!user);
-  const results = resultsForCountry(tournaments, country);
+  const all = resultsForCountry(tournaments, country);
+  const [filter, setFilter] = useState("todos");
+  const played = tournaments.filter((t) => all.some((r) => r.tournamentId === t.id));
+  const results = filter === "todos" ? all : all.filter((r) => r.tournamentId === filter);
+  const preds = predecessorsOf(country);
 
   const gold = results.filter((r) => r.place === 1).length;
   const silver = results.filter((r) => r.place === 2).length;
   const bronze = results.filter((r) => r.place === 3).length;
   const points = results.reduce((n, r) => n + r.points, 0);
-  const hosted = tournaments.flatMap((t) => t.editions).filter((e) => e.hosts.includes(country));
+  const hosted = tournaments.flatMap((t) => t.editions).filter((e) => e.hosts.map(canonicalTeam).includes(country));
 
   return (
     <div>
       <SectionTitle kicker="Historial" title={country} />
+      {preds.length > 0 && (
+        <p className="-mt-3 mb-4 text-sm text-muted-foreground">
+          Incluye los resultados de {preds.join(", ")}.
+        </p>
+      )}
+      {played.length > 0 && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          {[{ id: "todos", shortName: "Todo el historial" }, ...played].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setFilter(t.id)}
+              className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
+                t.id === filter
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border text-muted-foreground hover:border-primary/60 hover:text-primary"
+              }`}
+            >
+              {t.shortName}
+            </button>
+          ))}
+        </div>
+      )}
 
       {results.length === 0 ? (
         <p className="text-muted-foreground">
