@@ -25,14 +25,10 @@ export type CountryResult = {
 /** Países cuyos títulos se suman a su sucesor. */
 export const successors: Record<string, string> = {
   "Alemania Federal": "Alemania",
-  "Alemania Occidental": "Alemania",
   Yugoslavia: "Serbia",
   "Serbia y Montenegro": "Serbia",
   Checoslovaquia: "República Checa",
   "Unión Soviética": "Rusia",
-  CEI: "Rusia",
-  Zaire: "RD Congo",
-  "Indias Orientales Neerlandesas": "Indonesia",
 };
 
 export const canonicalTeam = (name: string) => successors[name] ?? name;
