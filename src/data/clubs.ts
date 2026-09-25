@@ -3,7 +3,10 @@ export type ClubEdition = {
   label: string;
   champion: string | null;
   runnerUp: string | null;
+  third: string[];
+  fourth: string[];
   note?: string | undefined;
+  simulated?: boolean | undefined;
 };
 
 export type ClubCompetition = {
@@ -23,129 +26,221 @@ function parse(raw: string): ClubEdition[] {
       const y = parts[0] ?? "";
       const champ = parts[1] ?? "";
       const runner = parts[2] ?? "";
-      const note = parts[3] ?? "";
+      const list = (v: string | undefined) =>
+        v && v !== "?" ? v.split(";").map((x) => x.trim()).filter(Boolean) : [];
+      const note = parts[5] ?? "";
       return {
         year: Number(y.replace(/[^0-9]/g, "")),
         label: y,
         champion: !champ || champ === "?" ? null : champ,
         runnerUp: !runner || runner === "?" ? null : runner,
+        third: list(parts[3]),
+        fourth: list(parts[4]),
         note: note || undefined,
       };
     });
 }
 
 const champions = `
-1956|Real Madrid|Stade de Reims
-1957|Real Madrid|Fiorentina
-1958|Real Madrid|Milan
-1959|Real Madrid|Stade de Reims
-1960|Real Madrid|Eintracht Frankfurt
-1961|Benfica|Barcelona
-1962|Benfica|Real Madrid
-1963|Milan|Benfica
-1964|Inter|Real Madrid
-1965|Inter|Benfica
-1966|Real Madrid|Partizan
-1967|Celtic|Inter
-1968|Manchester United|Benfica
-1969|Milan|Ajax
-1970|Feyenoord|Celtic
-1971|Ajax|Panathinaikos
-1972|Ajax|Inter
-1973|Ajax|Juventus
-1974|Bayern Múnich|Atlético Madrid
-1975|Bayern Múnich|Leeds United
-1976|Bayern Múnich|Saint-Étienne
-1977|Liverpool|Borussia Mönchengladbach
-1978|Liverpool|Club Brujas
-1979|Nottingham Forest|Malmö
-1980|Nottingham Forest|Hamburgo
-1981|Liverpool|Real Madrid
-1982|Aston Villa|Bayern Múnich
-1983|Hamburgo|Juventus
-1984|Liverpool|Roma
-1985|Juventus|Liverpool
-1986|Steaua de Bucarest|Barcelona
-1987|Porto|Bayern Múnich
-1988|PSV|Benfica
-1989|Milan|Steaua de Bucarest
-1990|Milan|Benfica
-1991|Estrella Roja|Marsella
-1992|Barcelona|Sampdoria
-1993|Marsella|Milan
-1994|Milan|Barcelona
-1995|Ajax|Milan
-1996|Juventus|Ajax
-1997|Borussia Dortmund|Juventus
-1998|Real Madrid|Juventus
-1999|Manchester United|Bayern Múnich
-2000|Real Madrid|Valencia
-2001|Bayern Múnich|Valencia
-2002|Real Madrid|Bayer Leverkusen
-2003|Milan|Juventus
-2004|Porto|Mónaco
-2005|Liverpool|Milan
-2006|Barcelona|Arsenal
-2007|Milan|Liverpool
-2008|Manchester United|Chelsea
-2009|Barcelona|Manchester United
-2010|Inter|Bayern Múnich
-2011|Barcelona|Manchester United
-2012|Chelsea|Bayern Múnich
-2013|Bayern Múnich|Borussia Dortmund
-2014|Real Madrid|Atlético Madrid
-2015|Barcelona|Juventus
-2016|Real Madrid|Atlético Madrid
-2017|Real Madrid|Juventus
-2018|Real Madrid|Liverpool
-2019|Liverpool|Tottenham
-2020|Bayern Múnich|PSG
-2021|Chelsea|Manchester City
-2022|Real Madrid|Liverpool
-2023|Manchester City|Inter
-2024|Real Madrid|Borussia Dortmund
-2025|PSG|Inter
-2026|?|?|Resultado por confirmar
+1956|Real Madrid|Stade de Reims|Milan;Hibernian|
+1957|Real Madrid|Fiorentina|Manchester United;Estrella Roja|
+1958|Real Madrid|Milan|Manchester United;Vasas|
+1959|Real Madrid|Stade de Reims|Young Boys;Atlético Madrid|
+1960|Real Madrid|Eintracht Frankfurt|Barcelona;Rangers|
+1961|Benfica|Barcelona|Hamburgo;Rapid Viena|
+1962|Benfica|Real Madrid|Tottenham;Standard Lieja|
+1963|Milan|Benfica|Dundee;Feyenoord|
+1964|Inter|Real Madrid|Borussia Dortmund;Zúrich|
+1965|Inter|Benfica|Liverpool;Győri ETO|
+1966|Real Madrid|Partizan|Manchester United;Inter|
+1967|Celtic|Inter|Dukla Praga;CSKA Sofía|
+1968|Manchester United|Benfica|Real Madrid;Juventus|
+1969|Milan|Ajax|Manchester United;Spartak Trnava|
+1970|Feyenoord|Celtic|Legia Varsovia;Leeds United|
+1971|Ajax|Panathinaikos|Atlético Madrid;Estrella Roja|
+1972|Ajax|Inter|Benfica;Celtic|
+1973|Ajax|Juventus|Real Madrid;Derby County|
+1974|Bayern Múnich|Atlético Madrid|Celtic;Újpest|
+1975|Bayern Múnich|Leeds United|Barcelona;Saint-Étienne|
+1976|Bayern Múnich|Saint-Étienne|Real Madrid;PSV|
+1977|Liverpool|Borussia Mönchengladbach|Zúrich;Dinamo de Kiev|
+1978|Liverpool|Club Brujas|Juventus;Borussia Mönchengladbach|
+1979|Nottingham Forest|Malmö|Austria Viena;Colonia|
+1980|Nottingham Forest|Hamburgo|Real Madrid;Ajax|
+1981|Liverpool|Real Madrid|Inter;Bayern Múnich|
+1982|Aston Villa|Bayern Múnich|CSKA Sofía;Anderlecht|
+1983|Hamburgo|Juventus|Real Sociedad;Widzew Łódź|
+1984|Liverpool|Roma|Dundee United;Dinamo Bucarest|
+1985|Juventus|Liverpool|Burdeos;Panathinaikos|
+1986|Steaua de Bucarest|Barcelona|Anderlecht;IFK Göteborg|
+1987|Porto|Bayern Múnich|Real Madrid;Dinamo de Kiev|
+1988|PSV|Benfica|Real Madrid;Steaua de Bucarest|
+1989|Milan|Steaua de Bucarest|Real Madrid;Galatasaray|
+1990|Milan|Benfica|Bayern Múnich;Marsella|
+1991|Estrella Roja|Marsella|Bayern Múnich;Spartak de Moscú|
+1992|Barcelona|Sampdoria||
+1993|Marsella|Milan||
+1994|Milan|Barcelona|Mónaco;Porto|
+1995|Ajax|Milan|Bayern Múnich;PSG|
+1996|Juventus|Ajax|Nantes;Panathinaikos|
+1997|Borussia Dortmund|Juventus|Manchester United;Ajax|
+1998|Real Madrid|Juventus|Borussia Dortmund;Mónaco|
+1999|Manchester United|Bayern Múnich|Juventus;Dinamo de Kiev|
+2000|Real Madrid|Valencia|Bayern Múnich;Barcelona|
+2001|Bayern Múnich|Valencia|Real Madrid;Leeds United|
+2002|Real Madrid|Bayer Leverkusen|Barcelona;Manchester United|
+2003|Milan|Juventus|Real Madrid;Inter|
+2004|Porto|Mónaco|Deportivo La Coruña;Chelsea|
+2005|Liverpool|Milan|Chelsea;PSV|
+2006|Barcelona|Arsenal|Milan;Villarreal|
+2007|Milan|Liverpool|Chelsea;Manchester United|
+2008|Manchester United|Chelsea|Barcelona;Liverpool|
+2009|Barcelona|Manchester United|Chelsea;Arsenal|
+2010|Inter|Bayern Múnich|Barcelona;Lyon|
+2011|Barcelona|Manchester United|Real Madrid;Schalke 04|
+2012|Chelsea|Bayern Múnich|Real Madrid;Barcelona|
+2013|Bayern Múnich|Borussia Dortmund|Real Madrid;Barcelona|
+2014|Real Madrid|Atlético Madrid|Bayern Múnich;Chelsea|
+2015|Barcelona|Juventus|Bayern Múnich;Real Madrid|
+2016|Real Madrid|Atlético Madrid|Bayern Múnich;Manchester City|
+2017|Real Madrid|Juventus|Mónaco;Atlético Madrid|
+2018|Real Madrid|Liverpool|Bayern Múnich;Roma|
+2019|Liverpool|Tottenham|Barcelona;Ajax|
+2020|Bayern Múnich|PSG|Lyon;RB Leipzig|
+2021|Chelsea|Manchester City|Real Madrid;PSG|
+2022|Real Madrid|Liverpool|Manchester City;Villarreal|
+2023|Manchester City|Inter|Real Madrid;Milan|
+2024|Real Madrid|Borussia Dortmund|Bayern Múnich;PSG|
+2025|PSG|Inter|Barcelona;Arsenal|
+2026|?|?|||Resultado por confirmar
 `;
 
 const premier = `
-1993|Manchester United|Aston Villa
-1994|Manchester United|Blackburn Rovers
-1995|Blackburn Rovers|Manchester United
-1996|Manchester United|Newcastle United
-1997|Manchester United|Newcastle United
-1998|Arsenal|Manchester United
-1999|Manchester United|Arsenal
-2000|Manchester United|Arsenal
-2001|Manchester United|Arsenal
-2002|Arsenal|Liverpool
-2003|Manchester United|Arsenal
-2004|Arsenal|Chelsea
-2005|Chelsea|Arsenal
-2006|Chelsea|Manchester United
-2007|Manchester United|Chelsea
-2008|Manchester United|Chelsea
-2009|Manchester United|Liverpool
-2010|Chelsea|Manchester United
-2011|Manchester United|Chelsea
-2012|Manchester City|Manchester United
-2013|Manchester United|Manchester City
-2014|Manchester City|Liverpool
-2015|Chelsea|Manchester City
-2016|Leicester City|Arsenal
-2017|Chelsea|Tottenham
-2018|Manchester City|Manchester United
-2019|Manchester City|Liverpool
-2020|Liverpool|Manchester City
-2021|Manchester City|Manchester United
-2022|Manchester City|Liverpool
-2023|Manchester City|Arsenal
-2024|Manchester City|Arsenal
-2025|Liverpool|Arsenal
-2026|?|?|Temporada en curso
+1993|Manchester United|Aston Villa|Norwich City|Blackburn Rovers
+1994|Manchester United|Blackburn Rovers|Newcastle United|Arsenal
+1995|Blackburn Rovers|Manchester United|Nottingham Forest|Liverpool
+1996|Manchester United|Newcastle United|Liverpool|Aston Villa
+1997|Manchester United|Newcastle United|Arsenal|Liverpool
+1998|Arsenal|Manchester United|Liverpool|Chelsea
+1999|Manchester United|Arsenal|Chelsea|Leeds United
+2000|Manchester United|Arsenal|Leeds United|Liverpool
+2001|Manchester United|Arsenal|Liverpool|Leeds United
+2002|Arsenal|Liverpool|Manchester United|Newcastle United
+2003|Manchester United|Arsenal|Newcastle United|Chelsea
+2004|Arsenal|Chelsea|Manchester United|Liverpool
+2005|Chelsea|Arsenal|Manchester United|Everton
+2006|Chelsea|Manchester United|Liverpool|Arsenal
+2007|Manchester United|Chelsea|Liverpool|Arsenal
+2008|Manchester United|Chelsea|Arsenal|Liverpool
+2009|Manchester United|Liverpool|Chelsea|Arsenal
+2010|Chelsea|Manchester United|Arsenal|Tottenham
+2011|Manchester United|Chelsea|Manchester City|Arsenal
+2012|Manchester City|Manchester United|Arsenal|Tottenham
+2013|Manchester United|Manchester City|Chelsea|Arsenal
+2014|Manchester City|Liverpool|Chelsea|Arsenal
+2015|Chelsea|Manchester City|Arsenal|Manchester United
+2016|Leicester City|Arsenal|Tottenham|Manchester City
+2017|Chelsea|Tottenham|Manchester City|Liverpool
+2018|Manchester City|Manchester United|Tottenham|Liverpool
+2019|Manchester City|Liverpool|Chelsea|Tottenham
+2020|Liverpool|Manchester City|Manchester United|Chelsea
+2021|Manchester City|Manchester United|Liverpool|Chelsea
+2022|Manchester City|Liverpool|Chelsea|Tottenham
+2023|Manchester City|Arsenal|Manchester United|Newcastle United
+2024|Manchester City|Arsenal|Liverpool|Aston Villa
+2025|Liverpool|Arsenal|Manchester City|Chelsea
+2026|?|?|||Temporada en curso
 `;
 
 const faCup = `
+1872|Wanderers|Royal Engineers
+1873|Wanderers|Oxford University
+1874|Oxford University|Royal Engineers
+1875|Royal Engineers|Old Etonians
+1876|Wanderers|Old Etonians
+1877|Wanderers|Oxford University
+1878|Wanderers|Royal Engineers
+1879|Old Etonians|Clapham Rovers
+1880|Clapham Rovers|Oxford University
+1881|Old Carthusians|Old Etonians
+1882|Old Etonians|Blackburn Rovers
+1883|Blackburn Olympic|Old Etonians
+1884|Blackburn Rovers|Queen's Park
+1885|Blackburn Rovers|Queen's Park
+1886|Blackburn Rovers|West Bromwich Albion
+1887|Aston Villa|West Bromwich Albion
+1888|West Bromwich Albion|Preston North End
+1889|Preston North End|Wolverhampton Wanderers
+1890|Blackburn Rovers|The Wednesday
+1891|Blackburn Rovers|Notts County
+1892|West Bromwich Albion|Aston Villa
+1893|Wolverhampton Wanderers|Everton
+1894|Notts County|Bolton Wanderers
+1895|Aston Villa|West Bromwich Albion
+1896|The Wednesday|Wolverhampton Wanderers
+1897|Aston Villa|Everton
+1898|Nottingham Forest|Derby County
+1899|Sheffield United|Derby County
+1900|Bury|Southampton
+1901|Tottenham|Sheffield United
+1902|Sheffield United|Southampton
+1903|Bury|Derby County
+1904|Manchester City|Bolton Wanderers
+1905|Aston Villa|Newcastle United
+1906|Everton|Newcastle United
+1907|The Wednesday|Everton
+1908|Wolverhampton Wanderers|Newcastle United
+1909|Manchester United|Bristol City
+1910|Newcastle United|Barnsley
+1911|Bradford City|Newcastle United
+1912|Barnsley|West Bromwich Albion
+1913|Aston Villa|Sunderland
+1914|Burnley|Liverpool
+1915|Sheffield United|Chelsea
+1920|Aston Villa|Huddersfield Town
+1921|Tottenham|Wolverhampton Wanderers
+1922|Huddersfield Town|Preston North End
+1923|Bolton Wanderers|West Ham United
+1924|Newcastle United|Aston Villa
+1925|Sheffield United|Cardiff City
+1926|Bolton Wanderers|Manchester City
+1927|Cardiff City|Arsenal
+1928|Blackburn Rovers|Huddersfield Town
+1929|Bolton Wanderers|Portsmouth
+1930|Arsenal|Huddersfield Town
+1931|West Bromwich Albion|Birmingham
+1932|Newcastle United|Arsenal
+1933|Everton|Manchester City
+1934|Manchester City|Portsmouth
+1935|Sheffield Wednesday|West Bromwich Albion
+1936|Arsenal|Sheffield United
+1937|Sunderland|Preston North End
+1938|Preston North End|Huddersfield Town
+1939|Portsmouth|Wolverhampton Wanderers
+1946|Derby County|Charlton Athletic
+1947|Charlton Athletic|Burnley
+1948|Manchester United|Blackpool
+1949|Wolverhampton Wanderers|Leicester City
+1950|Arsenal|Liverpool
+1951|Newcastle United|Blackpool
+1952|Newcastle United|Arsenal
+1953|Blackpool|Bolton Wanderers
+1954|West Bromwich Albion|Preston North End
+1955|Newcastle United|Manchester City
+1956|Manchester City|Birmingham City
+1957|Aston Villa|Manchester United
+1958|Bolton Wanderers|Manchester United
+1959|Nottingham Forest|Luton Town
+1960|Wolverhampton Wanderers|Blackburn Rovers
+1961|Tottenham|Leicester City
+1962|Tottenham|Burnley
+1963|Manchester United|Leicester City
+1964|West Ham United|Preston North End
+1965|Liverpool|Leeds United
+1966|Everton|Sheffield Wednesday
+1967|Tottenham|Chelsea
+1968|West Bromwich Albion|Everton
+1969|Manchester City|Leicester City
 1970|Chelsea|Leeds United
 1971|Arsenal|Liverpool
 1972|Leeds United|Arsenal
@@ -202,7 +297,7 @@ const faCup = `
 2023|Manchester City|Manchester United
 2024|Manchester United|Manchester City
 2025|Crystal Palace|Manchester City
-2026|?|?|Edición en curso
+2026|?|?|||Edición en curso
 `;
 
 const superCup = `
@@ -303,46 +398,39 @@ const intercontinental = `
 2002|Real Madrid|Olimpia
 2003|Boca Juniors|Milan
 2004|Porto|Once Caldas
-2024|Real Madrid|Pachuca|Nuevo formato FIFA
-2025|?|?|Resultado por confirmar
+2024|Real Madrid|Pachuca|||Nuevo formato FIFA
+2025|PSG|Flamengo|||Ganado por penales
 `;
 
 const clubWorldCup = `
-2000|Corinthians|Vasco da Gama
-2005|São Paulo|Liverpool
-2006|Internacional|Barcelona
-2007|Milan|Boca Juniors
-2008|Manchester United|LDU Quito
-2009|Barcelona|Estudiantes
-2010|Inter|TP Mazembe
-2011|Barcelona|Santos
-2012|Corinthians|Chelsea
-2013|Bayern Múnich|Raja Casablanca
-2014|Real Madrid|San Lorenzo
-2015|Barcelona|River Plate
-2016|Real Madrid|Kashima Antlers
-2017|Real Madrid|Gremio
-2018|Real Madrid|Al Ain
-2019|Liverpool|Flamengo
-2020|Bayern Múnich|Tigres|Disputado en 2021
-2021|Chelsea|Palmeiras|Disputado en 2022
-2022|Real Madrid|Al Hilal|Disputado en 2023
-2023|Manchester City|Fluminense
-2025|Chelsea|PSG|Nuevo formato de 32 equipos
-`;
-
-const finalissima = `
-1985|Francia|Uruguay|Copa Artemio Franchi
-1993|Argentina|Dinamarca|Copa Artemio Franchi
-2022|Argentina|Italia|Finalissima
+2000|Corinthians|Vasco da Gama|Necaxa|Real Madrid
+2005|São Paulo|Liverpool|Deportivo Saprissa|Al-Ittihad
+2006|Internacional|Barcelona|Al Ahly|América
+2007|Milan|Boca Juniors|Urawa Red Diamonds|Étoile du Sahel
+2008|Manchester United|LDU Quito|Gamba Osaka|Pachuca
+2009|Barcelona|Estudiantes|Pohang Steelers|Atlante
+2010|Inter|TP Mazembe|Internacional|Seongnam
+2011|Barcelona|Santos|Al Sadd|Kashiwa Reysol
+2012|Corinthians|Chelsea|Monterrey|Al Ahly
+2013|Bayern Múnich|Raja Casablanca|Atlético Mineiro|Guangzhou Evergrande
+2014|Real Madrid|San Lorenzo|Auckland City|Cruz Azul
+2015|Barcelona|River Plate|Sanfrecce Hiroshima|Guangzhou Evergrande
+2016|Real Madrid|Kashima Antlers|Atlético Nacional|América
+2017|Real Madrid|Gremio|Pachuca|Al Jazira
+2018|Real Madrid|Al Ain|River Plate|Kashima Antlers
+2019|Liverpool|Flamengo|Monterrey|Al Hilal
+2020|Bayern Múnich|Tigres|Al Ahly|Palmeiras|Disputado en 2021
+2021|Chelsea|Palmeiras|Al Ahly|Al Hilal|Disputado en 2022
+2022|Real Madrid|Al Hilal|Flamengo|Al Ahly|Disputado en 2023
+2023|Manchester City|Fluminense|Al Ahly|Urawa Red Diamonds
+2025|Chelsea|PSG|Real Madrid;Fluminense||Nuevo formato de 32 equipos
 `;
 
 export const clubCompetitions: ClubCompetition[] = [
   { id: "champions", name: "Copa de Europa / UEFA Champions League", shortName: "Champions", blurb: "La máxima competición de clubes de Europa desde 1956.", editions: parse(champions) },
-  { id: "premier", name: "Premier League", shortName: "Premier", blurb: "La primera división inglesa en su era Premier, desde 1992-93.", editions: parse(premier) },
-  { id: "fa-cup", name: "FA Cup", shortName: "FA Cup", blurb: "La copa nacional inglesa, la competición más antigua del fútbol.", editions: parse(faCup) },
-  { id: "supercopa-uefa", name: "Supercopa de la UEFA", shortName: "Supercopa UEFA", blurb: "Campeón de la Champions contra campeón de la segunda competición europea.", editions: parse(superCup) },
+  { id: "premier", name: "Premier League", shortName: "Premier", blurb: "La primera división inglesa en su era Premier, desde 1992-93. Se muestran los cuatro primeros de la tabla.", editions: parse(premier) },
+  { id: "fa-cup", name: "FA Cup", shortName: "FA Cup", blurb: "La copa nacional inglesa, la competición más antigua del fútbol (desde 1871-72). Sin disputa entre 1916-1919 y 1940-1945.", editions: parse(faCup) },
+  { id: "supercopa-uefa", name: "Supercopa de la UEFA", shortName: "Supercopa UEFA", blurb: "Campeón de la Champions contra campeón de la segunda competición europea (partido único, solo dos equipos).", editions: parse(superCup) },
   { id: "intercontinental", name: "Copa Intercontinental", shortName: "Intercontinental", blurb: "Europa contra Sudamérica (1960-2004) y su nuevo formato FIFA desde 2024.", editions: parse(intercontinental) },
   { id: "mundial-clubes", name: "Mundial de Clubes de la FIFA", shortName: "Mundial de Clubes", blurb: "El torneo mundial de clubes de la FIFA desde 2000.", editions: parse(clubWorldCup) },
-  { id: "finalissima", name: "Finalissima (CONMEBOL-UEFA)", shortName: "Finalissima", blurb: "Campeón de América contra campeón de Europa.", editions: parse(finalissima) },
 ];
