@@ -14,9 +14,19 @@ export const Route = createFileRoute("/torneos/$id")({
   },
   head: ({ loaderData }) => {
     if (!loaderData)
-      return { meta: [{ title: "Torneo no encontrado" }, { name: "robots", content: "noindex" }] };
+      return { meta: [
+        { title: "Torneo no encontrado — Palmarés Mundial" },
+        { name: "description", content: "Este torneo no está disponible en Palmarés Mundial." },
+        { property: "og:title", content: "Torneo no encontrado — Palmarés Mundial" },
+        { property: "og:description", content: "Este torneo no está disponible en Palmarés Mundial." },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+        { name: "robots", content: "noindex" },
+      ] };
     return {
       meta: [
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
         { title: `${loaderData.name} — Palmarés completo` },
         { name: "description", content: loaderData.blurb },
         { property: "og:title", content: `${loaderData.name} — Palmarés completo` },

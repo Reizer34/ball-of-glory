@@ -12,6 +12,8 @@ export const Route = createFileRoute("/paises/$country")({
     const c = loaderData?.country ?? "Selección";
     return {
       meta: [
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
         { title: `${c} — Historial en torneos internacionales` },
         {
           name: "description",
