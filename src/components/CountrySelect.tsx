@@ -89,7 +89,7 @@ export function CountrySelect({ id, value, onChange, multiple = false }: Country
         {(query || (!multiple && value)) ? (
           <Button type="button" variant="ghost" size="icon" className="mr-1 h-8 w-8 shrink-0" aria-label={`Limpiar ${id}`} title="Limpiar país" onClick={() => { setQuery(""); if (!multiple) onChange(""); setOpen(false); inputRef.current?.focus(); }}><X /></Button>
         ) : (
-          <Button type="button" variant="ghost" size="icon" className="mr-1 h-8 w-8 shrink-0" aria-label={`Mostrar países ${id}`} title="Mostrar países" onClick={() => { inputRef.current?.focus(); setOpen((current) => !current); }}><ChevronDown /></Button>
+          <Button type="button" variant="ghost" size="icon" className="mr-1 h-8 w-8 shrink-0" aria-label={`Mostrar países ${id}`} title="Mostrar países" onClick={() => { inputRef.current?.focus(); setOpen(true); }}><ChevronDown /></Button>
         )}
       </div>
       {open && (
