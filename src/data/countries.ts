@@ -194,7 +194,8 @@ export const countries: Country[] = [
   },
   {
     "code": "BQ",
-    "name": "Caribe neerlandés",
+    "name": "Bonaire",
+    "aliases": ["Caribe neerlandés", "Bonaire, San Eustaquio y Saba"],
     "flag": "🇧🇶"
   },
   {
@@ -594,7 +595,8 @@ export const countries: Country[] = [
   },
   {
     "code": "VI",
-    "name": "Islas Vírgenes de EE. UU.",
+    "name": "Islas Vírgenes Estadounidenses",
+    "aliases": ["Islas Vírgenes de EE. UU.", "Islas Vírgenes de Estados Unidos", "US Virgin Islands"],
     "flag": "🇻🇮"
   },
   {
@@ -1008,6 +1010,7 @@ export const countries: Country[] = [
   {
     "code": "MF",
     "name": "San Martín",
+    "aliases": ["Saint Martin", "San Martín francés"],
     "flag": "🇲🇫"
   },
   {
@@ -1063,6 +1066,7 @@ export const countries: Country[] = [
   {
     "code": "SX",
     "name": "Sint Maarten",
+    "aliases": ["San Martín neerlandés", "San Martín holandés"],
     "flag": "🇸🇽"
   },
   {
@@ -1123,6 +1127,7 @@ export const countries: Country[] = [
   {
     "code": "TW",
     "name": "Taipéi Chino",
+    "aliases": ["Taiwán", "Taiwan", "China Taipei", "Chinese Taipei", "TPE"],
     "flag": "🇹🇼"
   },
   {

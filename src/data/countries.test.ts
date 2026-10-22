@@ -12,6 +12,13 @@ describe("country autocomplete", () => {
     assert.equal(searchCountries("irlanda del norte")[0]?.code, "GB-NIR");
     assert.equal(findCountry("NIR")?.name, "Irlanda del Norte");
   });
+  test("football territories have searchable team names", () => {
+    assert.equal(searchCountries("Bonaire")[0]?.code, "BQ");
+    assert.equal(findCountry("Caribe neerlandés")?.name, "Bonaire");
+    for (const [name, code] of [["Hong Kong", "HK"], ["Macao", "MO"], ["China Taipei", "TW"], ["Islas Vírgenes Estadounidenses", "VI"], ["Nueva Caledonia", "NC"], ["Gibraltar", "GI"], ["Islas Marianas del Norte", "MP"], ["Guadalupe", "GP"], ["Guayana Francesa", "GF"], ["Tuvalu", "TV"], ["Kiribati", "KI"]]) {
+      assert.equal(findCountry(name ?? "")?.code, code);
+    }
+  });
   test("Ken resolves to Kenia with its ISO code and flag", () => {
     assert.deepEqual(searchCountries("Ken")[0], { name: "Kenia", code: "KE", flag: "🇰🇪" });
   });
