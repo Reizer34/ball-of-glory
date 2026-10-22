@@ -7,6 +7,8 @@ import { SectionTitle } from "@/components/PodiumBits";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Palmarés Mundial — Todos los campeones del fútbol" },
       {
         name: "description",

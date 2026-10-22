@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/paises/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Países — Palmarés Mundial" },
       {
         name: "description",

@@ -10,6 +10,8 @@ import { SectionTitle } from "@/components/PodiumBits";
 export const Route = createFileRoute("/clubes")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Palmarés de clubes — Champions, Premier, FA Cup y más" },
       {
         name: "description",
