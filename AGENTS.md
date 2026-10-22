@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Country selectors use a bundled Spanish ISO catalog and emoji flags, keeping suggestions available without network requests; stored simulation values remain country-name strings for compatibility.
