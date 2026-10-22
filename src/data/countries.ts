@@ -1,4 +1,4 @@
-export interface Country { code: string; name: string; flag: string }
+export interface Country { code: string; name: string; flag: string; aliases?: string[] }
 
 // ISO 3166-1 countries and territories, plus football national teams.
 export const countries: Country[] = [
@@ -194,7 +194,8 @@ export const countries: Country[] = [
   },
   {
     "code": "BQ",
-    "name": "Caribe neerlandés",
+    "name": "Bonaire",
+    "aliases": ["Caribe neerlandés", "Bonaire, San Eustaquio y Saba"],
     "flag": "🇧🇶"
   },
   {
@@ -594,7 +595,8 @@ export const countries: Country[] = [
   },
   {
     "code": "VI",
-    "name": "Islas Vírgenes de EE. UU.",
+    "name": "Islas Vírgenes Estadounidenses",
+    "aliases": ["Islas Vírgenes de EE. UU.", "Islas Vírgenes de Estados Unidos", "US Virgin Islands"],
     "flag": "🇻🇮"
   },
   {
@@ -899,7 +901,8 @@ export const countries: Country[] = [
   },
   {
     "code": "PF",
-    "name": "Polinesia Francesa",
+    "name": "Tahití",
+    "aliases": ["Polinesia Francesa", "Tahiti", "TAH"],
     "flag": "🇵🇫"
   },
   {
@@ -919,12 +922,14 @@ export const countries: Country[] = [
   },
   {
     "code": "HK",
-    "name": "RAE de Hong Kong (China)",
+    "name": "Hong Kong",
+    "aliases": ["RAE de Hong Kong (China)", "Hong Kong, China", "HKG"],
     "flag": "🇭🇰"
   },
   {
     "code": "MO",
-    "name": "RAE de Macao (China)",
+    "name": "Macao",
+    "aliases": ["RAE de Macao (China)", "Macau", "MAC"],
     "flag": "🇲🇴"
   },
   {
@@ -1005,6 +1010,7 @@ export const countries: Country[] = [
   {
     "code": "MF",
     "name": "San Martín",
+    "aliases": ["Saint Martin", "San Martín francés"],
     "flag": "🇲🇫"
   },
   {
@@ -1060,6 +1066,7 @@ export const countries: Country[] = [
   {
     "code": "SX",
     "name": "Sint Maarten",
+    "aliases": ["San Martín neerlandés", "San Martín holandés"],
     "flag": "🇸🇽"
   },
   {
@@ -1120,6 +1127,7 @@ export const countries: Country[] = [
   {
     "code": "TW",
     "name": "Taipéi Chino",
+    "aliases": ["Taiwán", "Taiwan", "China Taipei", "Chinese Taipei", "TPE"],
     "flag": "🇹🇼"
   },
   {
@@ -1270,6 +1278,7 @@ export const countries: Country[] = [
   {
     "code": "GB-NIR",
     "name": "Irlanda del Norte",
+    "aliases": ["Northern Ireland", "NIR"],
     "flag": "🇬🇧"
   }
 ];
@@ -1280,10 +1289,10 @@ export function normalizeCountrySearch(value: string) {
 
 export function searchCountries(query: string) {
   const key = normalizeCountrySearch(query);
-  return countries.filter((country) => normalizeCountrySearch(country.name).includes(key) || country.code.toLowerCase() === key).sort((a, b) => Number(normalizeCountrySearch(b.name).startsWith(key)) - Number(normalizeCountrySearch(a.name).startsWith(key)) || a.name.localeCompare(b.name, "es"));
+  return countries.filter((country) => [country.name, ...(country.aliases ?? [])].some((name) => normalizeCountrySearch(name).includes(key)) || country.code.toLowerCase() === key).sort((a, b) => Number(normalizeCountrySearch(b.name).startsWith(key)) - Number(normalizeCountrySearch(a.name).startsWith(key)) || a.name.localeCompare(b.name, "es"));
 }
 
 export function findCountry(value: string) {
   const key = normalizeCountrySearch(value);
-  return countries.find((country) => normalizeCountrySearch(country.name) === key || country.code.toLowerCase() === key);
+  return countries.find((country) => [country.name, ...(country.aliases ?? [])].some((name) => normalizeCountrySearch(name) === key) || country.code.toLowerCase() === key);
 }
