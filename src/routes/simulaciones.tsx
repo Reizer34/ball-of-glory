@@ -18,6 +18,7 @@ import { SectionTitle } from "@/components/PodiumBits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CountrySelect } from "@/components/CountrySelect";
 
 export const Route = createFileRoute("/simulaciones")({
   head: () => ({
@@ -34,6 +35,8 @@ export const Route = createFileRoute("/simulaciones")({
         content: "Inventá el futuro de los grandes torneos y guardá tus resultados.",
       },
       { name: "robots", content: "noindex" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Simulaciones,
@@ -48,7 +51,7 @@ const options = [
 const nameOf = (id: string) => options.find((o) => o.id === id)?.name ?? id;
 
 const emptyForm = {
-  tournament_id: nationalTournaments[0]!.id,
+  tournament_id: nationalTournaments[0]?.id ?? "mundial",
   year: 2030,
   hostsText: "",
   teams: 48,
@@ -213,48 +216,48 @@ function Simulaciones() {
             </p>
           )}
           <div className={kind === "club" ? "hidden" : ""}>
-            <Label htmlFor="hosts">{kind === "award" ? "País del ganador" : "Sedes (separadas por coma)"}</Label>
-            <Input
+            <Label htmlFor="hosts">{kind === "award" ? "País del ganador" : "Sedes"}</Label>
+            <CountrySelect
               id="hosts"
               value={form.hostsText}
-              onChange={(e) => setForm({ ...form, hostsText: e.target.value })}
-              placeholder="España, Portugal, Marruecos"
+              multiple={kind === "nation"}
+              onChange={(value) => setForm({ ...form, hostsText: value })}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="champ">{L.champ}</Label>
-              <Input
+              {kind === "nation" ? <CountrySelect id="champ" value={form.champion} onChange={(value) => setForm({ ...form, champion: value })} /> : <Input
                 id="champ"
                 value={form.champion}
                 onChange={(e) => setForm({ ...form, champion: e.target.value })}
-              />
+              />}
             </div>
             <div>
               <Label htmlFor="run">{L.run}</Label>
-              <Input
+              {kind === "nation" ? <CountrySelect id="run" value={form.runner_up} onChange={(value) => setForm({ ...form, runner_up: value })} /> : <Input
                 id="run"
                 value={form.runner_up}
                 onChange={(e) => setForm({ ...form, runner_up: e.target.value })}
-              />
+              />}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="third">{L.third}</Label>
-              <Input
+              {kind === "nation" ? <CountrySelect id="third" multiple value={form.thirdText} onChange={(value) => setForm({ ...form, thirdText: value })} /> : <Input
                 id="third"
                 value={form.thirdText}
                 onChange={(e) => setForm({ ...form, thirdText: e.target.value })}
-              />
+              />}
             </div>
             <div className={kind === "award" ? "hidden" : ""}>
               <Label htmlFor="fourth">Cuarto(s)</Label>
-              <Input
+              {kind === "nation" ? <CountrySelect id="fourth" multiple value={form.fourthText} onChange={(value) => setForm({ ...form, fourthText: value })} /> : <Input
                 id="fourth"
                 value={form.fourthText}
                 onChange={(e) => setForm({ ...form, fourthText: e.target.value })}
-              />
+              />}
             </div>
           </div>
           <div>
