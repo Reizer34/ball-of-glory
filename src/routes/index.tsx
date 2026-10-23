@@ -95,6 +95,14 @@ function Index() {
 
       <div className="mt-14">
         <SectionTitle kicker="Medallero" title="Top 6 histórico" />
+        {user && (
+          <div className="mb-4 flex items-center gap-2">
+            <Switch id="sims-home" checked={withSims} onCheckedChange={setWithSims} />
+            <Label htmlFor="sims-home" className="text-sm text-muted-foreground">
+              Incluir mis simulaciones
+            </Label>
+          </div>
+        )}
         <div className="surface-card divide-y divide-border/60">
           {medals.map((m, i) => (
             <Link
