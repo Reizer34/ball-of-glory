@@ -1,8 +1,13 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
 import { clubCompetitions } from "@/data/clubs";
 import { buildMedalTable } from "@/data/compute";
 import { SectionTitle } from "@/components/PodiumBits";
+import { useTournaments } from "@/lib/simulations";
+import { useAuth } from "@/lib/auth";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,7 +31,10 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const medals = buildMedalTable(nationalTournaments).slice(0, 6);
+  const { user } = useAuth();
+  const [withSims, setWithSims] = useState(false);
+  const merged = useTournaments(withSims && !!user);
+  const medals = buildMedalTable(merged).slice(0, 6);
   const totalEditions = nationalTournaments.reduce((n, t) => n + t.editions.length, 0);
 
   return (
@@ -87,6 +95,14 @@ function Index() {
 
       <div className="mt-14">
         <SectionTitle kicker="Medallero" title="Top 6 histórico" />
+        {user && (
+          <div className="mb-4 flex items-center gap-2">
+            <Switch id="sims-home" checked={withSims} onCheckedChange={setWithSims} />
+            <Label htmlFor="sims-home" className="text-sm text-muted-foreground">
+              Incluir mis simulaciones
+            </Label>
+          </div>
+        )}
         <div className="surface-card divide-y divide-border/60">
           {medals.map((m, i) => (
             <Link
