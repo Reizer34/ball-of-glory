@@ -35,7 +35,7 @@ function Index() {
   const [withSims, setWithSims] = useState(false);
   const merged = useTournaments(withSims && !!user);
   const medals = buildMedalTable(merged).slice(0, 6);
-  const totalEditions = nationalTournaments.reduce((n, t) => n + t.editions.length, 0);
+  const totalEditions = merged.reduce((n, t) => n + t.editions.length, 0);
 
   return (
     <div>
@@ -69,8 +69,16 @@ function Index() {
       </section>
 
       <SectionTitle kicker="Selecciones" title="Los ocho grandes torneos" />
+      {user && (
+        <div className="mb-4 flex items-center gap-2">
+          <Switch id="sims-torneos" checked={withSims} onCheckedChange={setWithSims} />
+          <Label htmlFor="sims-torneos" className="text-sm text-muted-foreground">
+            Incluir mis simulaciones
+          </Label>
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {nationalTournaments.map((t) => {
+        {merged.map((t) => {
           const last = [...t.editions].reverse().find((e) => e.champion);
           return (
             <Link
