@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CountrySelect } from "@/components/CountrySelect";
+import { canonicalTeam } from "@/data/compute";
+import { stageForPlace, validatePlacements, type Placement } from "@/data/placements";
 
 export const Route = createFileRoute("/simulaciones")({
   head: () => ({
@@ -60,6 +62,7 @@ const emptyForm = {
   thirdText: "",
   fourthText: "",
   note: "",
+  placements: [] as Placement[],
 };
 
 function Simulaciones() {
@@ -115,12 +118,22 @@ function Simulaciones() {
       thirdText: (s.third ?? []).join(", "),
       fourthText: (s.fourth ?? []).join(", "),
       note: s.note ?? "",
+      placements: s.placements ?? [],
     });
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
+      if (kind === "nation") {
+        validatePlacements(Number(form.teams), [
+          ...(form.champion ? [{ team: canonicalTeam(form.champion), place: 1 }] : []),
+          ...(form.runner_up ? [{ team: canonicalTeam(form.runner_up), place: 2 }] : []),
+          ...list(form.thirdText).map((team) => ({ team: canonicalTeam(team), place: 3 })),
+          ...list(form.fourthText).map((team) => ({ team: canonicalTeam(team), place: 4 })),
+          ...form.placements.map((p) => ({ ...p, team: canonicalTeam(p.team) })),
+        ]);
+      }
       await save.mutateAsync({
         ...(editingId ? { id: editingId } : {}),
         tournament_id: form.tournament_id,
@@ -132,6 +145,7 @@ function Simulaciones() {
         third: list(form.thirdText),
         fourth: list(form.fourthText),
         note: form.note || null,
+        placements: kind === "nation" ? form.placements : [],
       });
       toast.success(editingId ? "Simulación actualizada" : "Simulación guardada");
       setForm(emptyForm);
@@ -205,8 +219,13 @@ function Simulaciones() {
               <Input
                 id="teams"
                 type="number"
+                min={2}
+                max={64}
                 value={form.teams}
-                onChange={(e) => setForm({ ...form, teams: Number(e.target.value) })}
+                onChange={(e) => {
+                  const teams = Number(e.target.value);
+                  setForm({ ...form, teams, placements: form.placements.filter((p) => p.place <= teams) });
+                }}
               />
             </div>
           </div>
@@ -245,7 +264,7 @@ function Simulaciones() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="third">{L.third}</Label>
-              {kind === "nation" ? <CountrySelect id="third" multiple value={form.thirdText} onChange={(value) => setForm({ ...form, thirdText: value })} /> : <Input
+              {kind === "nation" ? <CountrySelect id="third" value={form.thirdText} onChange={(value) => setForm({ ...form, thirdText: value })} /> : <Input
                 id="third"
                 value={form.thirdText}
                 onChange={(e) => setForm({ ...form, thirdText: e.target.value })}
@@ -253,13 +272,39 @@ function Simulaciones() {
             </div>
             <div className={kind === "award" ? "hidden" : ""}>
               <Label htmlFor="fourth">Cuarto(s)</Label>
-              {kind === "nation" ? <CountrySelect id="fourth" multiple value={form.fourthText} onChange={(value) => setForm({ ...form, fourthText: value })} /> : <Input
+              {kind === "nation" ? <CountrySelect id="fourth" value={form.fourthText} onChange={(value) => setForm({ ...form, fourthText: value })} /> : <Input
                 id="fourth"
                 value={form.fourthText}
                 onChange={(e) => setForm({ ...form, fourthText: e.target.value })}
               />}
             </div>
           </div>
+          {kind === "nation" && (
+            <div className="space-y-5 border-t border-border pt-4">
+              <h2 className="text-xl">Demás participantes ({form.placements.length}/{Math.max(0, form.teams - 4)})</h2>
+              {["Cuartos de final", "Octavos de final", "Dieciseisavos de final", "Fase de grupos"].map((stage) => {
+                const places = Array.from({ length: Math.max(0, Math.min(64, form.teams) - 4) }, (_, i) => i + 5)
+                  .filter((place) => stageForPlace(place, form.teams) === stage);
+                if (!places.length) return null;
+                return (
+                  <fieldset key={stage} className="min-w-0 space-y-3">
+                    <legend className="mb-2 font-semibold text-primary">{stage}</legend>
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                      {places.map((place) => (
+                        <div key={place} className="min-w-0">
+                          <Label htmlFor={`place-${place}`}>Puesto {place}</Label>
+                          <CountrySelect id={`place-${place}`} value={form.placements.find((p) => p.place === place)?.team ?? ""} onChange={(team) => setForm((current) => ({
+                            ...current,
+                            placements: [...current.placements.filter((p) => p.place !== place), ...(team ? [{ team, place }] : [])].sort((a, b) => a.place - b.place),
+                          }))} />
+                        </div>
+                      ))}
+                    </div>
+                  </fieldset>
+                );
+              })}
+            </div>
+          )}
           <div>
             <Label htmlFor="note">{L.note}</Label>
             <Input
@@ -296,7 +341,7 @@ function Simulaciones() {
             {sims?.map((s) => {
               return (
                 <div key={s.id} className="surface-card p-4">
-                  <div className="flex items-baseline gap-3">
+                  <div className="flex flex-wrap items-baseline gap-3">
                     <span className="font-display text-2xl text-primary">{s.year}</span>
                     <span className="font-semibold">{nameOf(s.tournament_id)}</span>
                     <span className="text-xs text-muted-foreground">
@@ -310,6 +355,14 @@ function Simulaciones() {
                     <span className="text-bronze">🥉 {s.third?.join(", ") || "—"}</span>{" "}
                     <span className="text-muted-foreground">4º {s.fourth?.join(", ") || "—"}</span>
                   </p>
+                  {s.placements.length > 0 && (
+                    <details className="mt-3 text-sm">
+                      <summary className="cursor-pointer text-primary">Demás puestos ({s.placements.length})</summary>
+                      <ul className="mt-2 space-y-1">
+                        {s.placements.map((p) => <li key={p.place}>{p.place}º · {p.team} · {stageForPlace(p.place, s.teams)}</li>)}
+                      </ul>
+                    </details>
+                  )}
                   <div className="mt-3 flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => edit(s)}>
                       Editar
