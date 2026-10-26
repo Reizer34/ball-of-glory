@@ -5,6 +5,7 @@ import { nationalTournaments } from "@/data/nations";
 import { clubCompetitions, type ClubCompetition, type ClubEdition } from "@/data/clubs";
 import { awardIds, ballonDOr, goldenShoe, type AwardWinner } from "@/data/awards";
 import type { Edition, Tournament } from "@/data/parse";
+import { readPlacements, type Placement } from "@/data/placements";
 import { useAuth } from "./auth";
 
 export type SimulationRow = {
@@ -18,6 +19,7 @@ export type SimulationRow = {
   third: string[];
   fourth: string[];
   note: string | null;
+  placements: Placement[];
 };
 
 export type SimulationInput = Omit<SimulationRow, "id">;
@@ -40,10 +42,10 @@ export function useSimulations() {
     queryFn: async (): Promise<SimulationRow[]> => {
       const { data, error } = await supabase
         .from("simulations")
-        .select("id, tournament_id, year, hosts, teams, champion, runner_up, third, fourth, note")
+        .select("id, tournament_id, year, hosts, teams, champion, runner_up, third, fourth, note, placements")
         .order("year", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as SimulationRow[];
+      return (data ?? []).map((row) => ({ ...row, placements: readPlacements(row.placements) }));
     },
   });
 }
@@ -124,6 +126,7 @@ function toEdition(row: SimulationRow): Edition {
     pending: !row.champion,
     note: row.note ?? "Simulación",
     simulated: true,
+    placements: row.placements,
   };
 }
 

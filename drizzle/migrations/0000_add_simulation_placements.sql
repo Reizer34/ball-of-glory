@@ -1,0 +1,2 @@
+ALTER TABLE public.simulations ADD COLUMN placements jsonb NOT NULL DEFAULT '[]'::jsonb;
+COMMENT ON COLUMN public.simulations.placements IS 'Additional national team results from fifth place onward, as team/place objects.';

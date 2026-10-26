@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Country selectors use a bundled Spanish ISO catalog and emoji flags, keeping suggestions available without network requests; stored simulation values remain country-name strings for compatibility.
+- National simulations keep the existing podium fields and store additional team/position results separately; shared placement helpers drive round labels and validation so editing, histories and points stay consistent.

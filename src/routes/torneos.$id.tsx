@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { Medal, SectionTitle, TeamLink } from "@/components/PodiumBits";
 import { buildMedalTable } from "@/data/compute";
 import { Badge } from "@/components/ui/badge";
+import { stageForPlace } from "@/data/placements";
 
 export const Route = createFileRoute("/torneos/$id")({
   loader: ({ params }) => {
@@ -41,7 +42,8 @@ function TournamentPage() {
   const { id } = Route.useParams();
   const { user } = useAuth();
   const tournaments = useTournaments(!!user);
-  const t = tournaments.find((x) => x.id === id)!;
+  const t = tournaments.find((x) => x.id === id);
+  if (!t) throw notFound();
   const medals = buildMedalTable([t]).slice(0, 10);
 
   return (
@@ -50,7 +52,7 @@ function TournamentPage() {
       <p className="-mt-3 mb-8 max-w-3xl text-muted-foreground">{t.blurb}</p>
 
       <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
-        <div className="surface-card overflow-hidden">
+        <div className="surface-card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-secondary/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
@@ -60,6 +62,7 @@ function TournamentPage() {
                 <th className="px-4 py-3">Subcampeón</th>
                 <th className="px-4 py-3">Tercero</th>
                 <th className="px-4 py-3">Cuarto</th>
+                <th className="px-4 py-3">Demás puestos</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
@@ -80,13 +83,13 @@ function TournamentPage() {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{e.hosts.join(", ") || "—"}</td>
                   {e.pending ? (
-                    <td colSpan={4} className="px-4 py-3 italic text-muted-foreground">
+                    <td colSpan={5} className="px-4 py-3 italic text-muted-foreground">
                       {e.note ?? "Sin datos confirmados"}
                     </td>
                   ) : (
                     <>
                       <td className="px-4 py-3 font-semibold text-gold">
-                        <TeamLink name={e.champion!} />
+                        {e.champion ? <TeamLink name={e.champion} /> : "—"}
                       </td>
                       <td className="px-4 py-3 text-silver">
                         {e.runnerUp ? <TeamLink name={e.runnerUp} /> : "—"}
@@ -110,6 +113,14 @@ function TournamentPage() {
                               </span>
                             ))
                           : "—"}
+                      </td>
+                      <td className="min-w-44 px-4 py-3 text-muted-foreground">
+                        {e.placements?.length ? <details>
+                          <summary className="cursor-pointer text-primary">Ver {e.placements.length} puestos</summary>
+                          <ul className="mt-2 space-y-2">
+                            {e.placements.map((p) => <li key={p.place}>{p.place}º · <TeamLink name={p.team} /><div className="text-xs">{stageForPlace(p.place, e.teams)}</div></li>)}
+                          </ul>
+                        </details> : "—"}
                       </td>
                     </>
                   )}

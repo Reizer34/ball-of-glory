@@ -22,6 +22,7 @@ export type Database = {
           hosts: string[]
           id: string
           note: string | null
+          placements: Json
           runner_up: string | null
           teams: number
           third: string[]
@@ -37,6 +38,7 @@ export type Database = {
           hosts?: string[]
           id?: string
           note?: string | null
+          placements?: Json
           runner_up?: string | null
           teams?: number
           third?: string[]
@@ -52,6 +54,7 @@ export type Database = {
           hosts?: string[]
           id?: string
           note?: string | null
+          placements?: Json
           runner_up?: string | null
           teams?: number
           third?: string[]

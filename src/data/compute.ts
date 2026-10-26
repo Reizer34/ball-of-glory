@@ -50,6 +50,11 @@ export function placementsOf(edition: Edition): { team: string; place: number }[
   if (edition.runnerUp) out.push({ team: c(edition.runnerUp), place: 2 });
   edition.third.forEach((t) => out.push({ team: c(t), place: 3 }));
   edition.fourth.forEach((t) => out.push({ team: c(t), place: 4 }));
+  (edition.placements ?? []).forEach((p) => {
+    if (p.place >= 5 && p.place <= edition.teams && !out.some((existing) => existing.team === c(p.team))) {
+      out.push({ team: c(p.team), place: p.place });
+    }
+  });
   return out;
 }
 
@@ -77,7 +82,7 @@ export function buildMedalTable(tournaments: Tournament[]): MedalRow[] {
         if (p.place === 1) r.gold += 1;
         else if (p.place === 2) r.silver += 1;
         else if (p.place === 3) r.bronze += 1;
-        else r.fourth += 1;
+        else if (p.place === 4) r.fourth += 1;
       }
     }
   }

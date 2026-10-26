@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { canonicalTeam, placeLabel, predecessorsOf, resultsForCountry } from "@/data/compute";
 import { Medal, SectionTitle } from "@/components/PodiumBits";
 import { Badge } from "@/components/ui/badge";
+import { stageForPlace } from "@/data/placements";
 
 export const Route = createFileRoute("/paises/$country")({
   loader: ({ params }) => ({ country: canonicalTeam(decodeURIComponent(params.country)) }),
@@ -74,7 +75,7 @@ function CountryPage() {
 
       {results.length === 0 ? (
         <p className="text-muted-foreground">
-          Todavía no hay resultados cargados entre los cuatro primeros puestos para esta selección.
+          Todavía no hay resultados cargados para esta selección.
         </p>
       ) : (
         <>
@@ -102,6 +103,7 @@ function CountryPage() {
                   <th className="px-4 py-3">Torneo</th>
                   <th className="px-4 py-3">Sede</th>
                   <th className="px-4 py-3">Puesto</th>
+                  <th className="px-4 py-3">Ronda alcanzada</th>
                   <th className="px-4 py-3 text-right">Puntos</th>
                 </tr>
               </thead>
@@ -123,10 +125,11 @@ function CountryPage() {
                     </td>
                     <td className="px-4 py-2">
                       <span className="flex items-center gap-2">
-                        <Medal place={r.place as 1 | 2 | 3 | 4} />
+                        {(r.place === 1 || r.place === 2 || r.place === 3 || r.place === 4) && <Medal place={r.place} />}
                         {placeLabel(r.place)}
                       </span>
                     </td>
+                    <td className="px-4 py-2 text-muted-foreground">{stageForPlace(r.place, r.edition.teams)}</td>
                     <td className="px-4 py-2 text-right font-semibold">{r.points}</td>
                   </tr>
                 ))}
