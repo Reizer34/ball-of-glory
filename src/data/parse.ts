@@ -1,3 +1,5 @@
+import type { Placement } from "./placements";
+
 export type Edition = {
   year: number;
   label: string;
@@ -10,6 +12,7 @@ export type Edition = {
   pending: boolean;
   note?: string | undefined;
   simulated?: boolean | undefined;
+  placements?: Placement[] | undefined;
 };
 
 export type Tournament = {
