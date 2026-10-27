@@ -38,7 +38,7 @@ export const predecessorsOf = (name: string) =>
     .filter(([, v]) => v === name)
     .map(([k]) => k);
 
-export function editionPoints(edition: Edition, place: number): number {
+export function editionPoints(edition: Pick<Edition, "teams">, place: number): number {
   if (!edition.teams) return 0;
   return Math.max(edition.teams - (place - 1), 0);
 }
