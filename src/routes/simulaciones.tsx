@@ -154,10 +154,9 @@ function Simulaciones() {
           ...form.placements.map((p) => ({ ...p, team: canonicalTeam(p.team) })),
         ]);
       }
+      const targetId = editingId ?? sims?.find((s) => s.tournament_id === form.tournament_id && s.year === Number(form.year))?.id;
       await save.mutateAsync({
-        ...((editingId ?? sims?.find((s) => s.tournament_id === form.tournament_id && s.year === Number(form.year))?.id)
-          ? { id: editingId ?? sims?.find((s) => s.tournament_id === form.tournament_id && s.year === Number(form.year))?.id }
-          : {}),
+        ...(targetId ? { id: targetId } : {}),
         tournament_id: form.tournament_id,
         year: Number(form.year),
         hosts: list(form.hostsText),
