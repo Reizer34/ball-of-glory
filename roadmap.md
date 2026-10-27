@@ -1,4 +1,7 @@
 # Country autocomplete
+- [ ] Verify exact descending points for every participant count.
+- [ ] Allow loading and privately replacing official historical editions of any year.
+- [ ] Verify historical save, replacement, country points and official restoration end to end.
 - [x] Store and edit national simulation placements through the last participant.
 - [x] Show each participant's position and stage in country and tournament histories; include points without awarding extra fourth places.
 - [x] Test tournament formats and verify authenticated save, edit and country readback.

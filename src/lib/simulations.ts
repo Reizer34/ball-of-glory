@@ -6,6 +6,7 @@ import { clubCompetitions, type ClubCompetition, type ClubEdition } from "@/data
 import { awardIds, ballonDOr, goldenShoe, type AwardWinner } from "@/data/awards";
 import type { Edition, Tournament } from "@/data/parse";
 import { readPlacements, type Placement } from "@/data/placements";
+import { mergeEditions } from "@/data/merge-editions";
 import { useAuth } from "./auth";
 
 export type SimulationRow = {
@@ -24,7 +25,7 @@ export type SimulationRow = {
 
 export type SimulationInput = Omit<SimulationRow, "id">;
 
-/** Año desde el cual se puede reemplazar u ocultar lo oficial. */
+/** Primer año disponible para ocultar datos oficiales mediante el corte. Las ediciones se pueden editar en cualquier año. */
 export const EDITABLE_FROM = 2019;
 
 export type SimKind = "nation" | "club" | "award";
@@ -99,20 +100,6 @@ export function useSimCutoff(): [number | null, (v: number | null) => void] {
   return [cutoff, set];
 }
 
-/** Combina oficiales + simuladas: oculta oficiales desde el corte y reemplaza años repetidos (>= 2019). */
-function merge<T extends { year: number; simulated?: boolean | undefined }>(
-  official: T[],
-  sims: T[],
-  cutoff: number | null,
-): T[] {
-  const simYears = new Set(sims.map((s) => s.year));
-  const kept = official.filter(
-    (e) =>
-      !(cutoff != null && e.year >= cutoff) && !(e.year >= EDITABLE_FROM && simYears.has(e.year)),
-  );
-  return [...kept, ...sims].sort((a, b) => a.year - b.year);
-}
-
 function toEdition(row: SimulationRow): Edition {
   return {
     year: row.year,
@@ -162,7 +149,7 @@ export function useTournaments(includeSimulations: boolean): Tournament[] {
   if (!includeSimulations) return nationalTournaments;
   return nationalTournaments.map((t) => {
     const extra = (data ?? []).filter((s) => s.tournament_id === t.id).map(toEdition);
-    return { ...t, editions: merge(t.editions, extra, cutoff) };
+    return { ...t, editions: mergeEditions(t.editions, extra, cutoff) };
   });
 }
 
@@ -172,7 +159,7 @@ export function useClubCompetitions(includeSimulations: boolean): ClubCompetitio
   if (!includeSimulations) return clubCompetitions;
   return clubCompetitions.map((c) => {
     const extra = (data ?? []).filter((s) => s.tournament_id === c.id).map(toClubEdition);
-    return { ...c, editions: merge(c.editions, extra, cutoff) };
+    return { ...c, editions: mergeEditions(c.editions, extra, cutoff) };
   });
 }
 
@@ -182,7 +169,7 @@ export function useAwards(includeSimulations: boolean) {
   if (!includeSimulations) return { ballon: ballonDOr, shoe: goldenShoe };
   const pick = (id: string) => (data ?? []).filter((s) => s.tournament_id === id).map(toAward);
   return {
-    ballon: merge(ballonDOr, pick(awardIds.ballon), cutoff),
-    shoe: merge(goldenShoe, pick(awardIds.shoe), cutoff),
+    ballon: mergeEditions(ballonDOr, pick(awardIds.ballon), cutoff),
+    shoe: mergeEditions(goldenShoe, pick(awardIds.shoe), cutoff),
   };
 }
