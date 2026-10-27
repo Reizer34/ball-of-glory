@@ -45,10 +45,10 @@ export const Route = createFileRoute("/simulaciones")({
 });
 
 const options = [
-  ...nationalTournaments.map((t) => ({ id: t.id, name: t.shortName, group: "Selecciones", years: t.editions.map((e) => e.year) })),
-  ...clubCompetitions.map((c) => ({ id: c.id, name: c.shortName, group: "Clubes", years: c.editions.map((e) => e.year) })),
-  { id: awardIds.ballon, name: "Balón de Oro", group: "Premios", years: ballonDOr.map((e) => e.year) },
-  { id: awardIds.shoe, name: "Bota de Oro", group: "Premios", years: goldenShoe.map((e) => e.year) },
+  ...nationalTournaments.map((t) => ({ id: t.id, name: t.shortName, group: "Selecciones", years: t.editions.map((e) => e.year), editions: t.editions.map((e) => ({ year: e.year, label: e.label })) })),
+  ...clubCompetitions.map((c) => ({ id: c.id, name: c.shortName, group: "Clubes", years: c.editions.map((e) => e.year), editions: c.editions.map((e) => ({ year: e.year, label: String(e.year) })) })),
+  { id: awardIds.ballon, name: "Balón de Oro", group: "Premios", years: ballonDOr.map((e) => e.year), editions: ballonDOr.map((e) => ({ year: e.year, label: String(e.year) })) },
+  { id: awardIds.shoe, name: "Bota de Oro", group: "Premios", years: goldenShoe.map((e) => e.year), editions: goldenShoe.map((e) => ({ year: e.year, label: String(e.year) })) },
 ];
 const nameOf = (id: string) => options.find((o) => o.id === id)?.name ?? id;
 
@@ -72,6 +72,7 @@ function Simulaciones() {
   const del = useDeleteSimulation();
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | undefined>();
+  const [officialLabel, setOfficialLabel] = useState("");
   const [cutoff, setCutoff] = useSimCutoff();
   const kind = kindOf(form.tournament_id);
   const replaces = options.find((o) => o.id === form.tournament_id)?.years.includes(Number(form.year));
@@ -120,10 +121,14 @@ function Simulaciones() {
     });
   }
 
-  function loadOfficial(year: number) {
+  function loadOfficial(label: string) {
+    const year = options.find((o) => o.id === form.tournament_id)?.editions.find((e) => e.label === label)?.year;
+    if (year === undefined) return;
+    setOfficialLabel(label);
     const saved = sims?.find((s) => s.tournament_id === form.tournament_id && s.year === year);
-    if (saved) { edit(saved); return; }
-    const national = nationalTournaments.find((t) => t.id === form.tournament_id)?.editions.find((e) => e.year === year);
+    const sameYearCount = options.find((o) => o.id === form.tournament_id)?.editions.filter((e) => e.year === year).length ?? 0;
+    if (saved && sameYearCount === 1) { edit(saved); return; }
+    const national = nationalTournaments.find((t) => t.id === form.tournament_id)?.editions.find((e) => e.label === label);
     const club = clubCompetitions.find((t) => t.id === form.tournament_id)?.editions.find((e) => e.year === year);
     const award = (form.tournament_id === awardIds.ballon ? ballonDOr : form.tournament_id === awardIds.shoe ? goldenShoe : []).find((e) => e.year === year);
     if (!national && !club && !award) return;
@@ -209,7 +214,7 @@ function Simulaciones() {
             <select
               id="competition"
               value={form.tournament_id}
-              onChange={(e) => { setEditingId(undefined); setForm({ ...emptyForm, tournament_id: e.target.value }); }}
+              onChange={(e) => { setEditingId(undefined); setOfficialLabel(""); setForm({ ...emptyForm, tournament_id: e.target.value }); }}
               className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             >
               {["Selecciones", "Clubes", "Premios"].map((g) => (
@@ -227,9 +232,9 @@ function Simulaciones() {
           </div>
           <div>
             <Label htmlFor="official-edition">Editar edición real</Label>
-            <select id="official-edition" value={replaces ? form.year : ""} onChange={(e) => { if (e.target.value) loadOfficial(Number(e.target.value)); }} className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
+            <select id="official-edition" value={replaces ? officialLabel || String(form.year) : ""} onChange={(e) => { if (e.target.value) loadOfficial(e.target.value); }} className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
               <option value="">Elegir edición histórica…</option>
-              {options.find((o) => o.id === form.tournament_id)?.years.map((year) => <option key={year} value={year}>{year}</option>)}
+              {options.find((o) => o.id === form.tournament_id)?.editions.map((edition) => <option key={edition.label} value={edition.label}>{edition.label}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -239,7 +244,7 @@ function Simulaciones() {
                 id="year"
                 type="number"
                 value={form.year}
-                onChange={(e) => setForm({ ...form, year: Number(e.target.value) })}
+                onChange={(e) => { setOfficialLabel(""); setForm({ ...form, year: Number(e.target.value) }); }}
               />
             </div>
             <div className={kind === "nation" ? "" : "hidden"}>
