@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CountrySelect } from "@/components/CountrySelect";
-import { canonicalTeam } from "@/data/compute";
+import { canonicalTeam, editionPoints } from "@/data/compute";
 import { stageForPlace, validatePlacements, type Placement } from "@/data/placements";
 
 export const Route = createFileRoute("/simulaciones")({
@@ -29,12 +29,12 @@ export const Route = createFileRoute("/simulaciones")({
       {
         name: "description",
         content:
-          "Creá ediciones futuras ficticias de cualquier torneo y mirá cómo cambian el medallero y la tabla histórica.",
+          "Editá ediciones históricas o creá torneos ficticios con todos los puestos y sus puntos en tu palmarés privado.",
       },
       { property: "og:title", content: "Mis simulaciones" },
       {
         property: "og:description",
-        content: "Inventá el futuro de los grandes torneos y guardá tus resultados.",
+        content: "Guardá versiones privadas de torneos históricos y futuros con participantes, puestos y puntos.",
       },
       { name: "robots", content: "noindex" },
       { property: "og:type", content: "website" },
@@ -74,9 +74,7 @@ function Simulaciones() {
   const [editingId, setEditingId] = useState<string | undefined>();
   const [cutoff, setCutoff] = useSimCutoff();
   const kind = kindOf(form.tournament_id);
-  const replaces =
-    form.year >= EDITABLE_FROM &&
-    options.find((o) => o.id === form.tournament_id)?.years.includes(Number(form.year));
+  const replaces = options.find((o) => o.id === form.tournament_id)?.years.includes(Number(form.year));
   const L =
     kind === "award"
       ? { champ: "Ganador", run: "Segundo", third: "Tercero", note: "Club / goles" }
@@ -122,6 +120,28 @@ function Simulaciones() {
     });
   }
 
+  function loadOfficial(year: number) {
+    const saved = sims?.find((s) => s.tournament_id === form.tournament_id && s.year === year);
+    if (saved) { edit(saved); return; }
+    const national = nationalTournaments.find((t) => t.id === form.tournament_id)?.editions.find((e) => e.year === year);
+    const club = clubCompetitions.find((t) => t.id === form.tournament_id)?.editions.find((e) => e.year === year);
+    const award = (form.tournament_id === awardIds.ballon ? ballonDOr : form.tournament_id === awardIds.shoe ? goldenShoe : []).find((e) => e.year === year);
+    if (!national && !club && !award) return;
+    setEditingId(undefined);
+    setForm({
+      tournament_id: form.tournament_id,
+      year,
+      hostsText: national?.hosts.join(", ") ?? award?.country ?? "",
+      teams: national?.teams ?? (club ? 2 : 0),
+      champion: national?.champion ?? club?.champion ?? award?.player ?? "",
+      runner_up: national?.runnerUp ?? club?.runnerUp ?? award?.second ?? "",
+      thirdText: national?.third.join(", ") ?? club?.third.join(", ") ?? award?.third ?? "",
+      fourthText: national?.fourth.join(", ") ?? club?.fourth.join(", ") ?? "",
+      note: national?.note ?? club?.note ?? award?.detail ?? "",
+      placements: national?.placements ?? [],
+    });
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -135,7 +155,9 @@ function Simulaciones() {
         ]);
       }
       await save.mutateAsync({
-        ...(editingId ? { id: editingId } : {}),
+        ...((editingId ?? sims?.find((s) => s.tournament_id === form.tournament_id && s.year === Number(form.year))?.id)
+          ? { id: editingId ?? sims?.find((s) => s.tournament_id === form.tournament_id && s.year === Number(form.year))?.id }
+          : {}),
         tournament_id: form.tournament_id,
         year: Number(form.year),
         hosts: list(form.hostsText),
@@ -157,10 +179,9 @@ function Simulaciones() {
 
   return (
     <div>
-      <SectionTitle kicker="Torneos ficticios" title="Mis simulaciones" />
+      <SectionTitle kicker="Históricos y ficticios" title="Mis simulaciones" />
       <p className="-mt-3 mb-8 max-w-3xl text-sm text-muted-foreground">
-        Inventá ediciones futuras de cualquier torneo. Se guardan en tu cuenta y podés sumarlas al
-        medallero y a la tabla histórica con el interruptor “Incluir mis simulaciones”.
+        Tus cambios son privados: no modifican los datos oficiales de otros usuarios.
       </p>
 
       <div className="surface-card mb-8 flex flex-wrap items-center gap-3 p-4 text-sm">
@@ -178,17 +199,18 @@ function Simulaciones() {
           ))}
         </select>
         <span className="text-xs text-muted-foreground">
-          Además, cualquier simulación desde {EDITABLE_FROM} con el mismo año que una edición oficial la reemplaza.
+          Una edición guardada reemplaza el resultado oficial de ese año solo en tu palmarés con simulaciones.
         </span>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
         <form onSubmit={submit} className="surface-card space-y-4 p-6">
           <div>
-            <Label>Competición</Label>
+            <Label htmlFor="competition">Competición</Label>
             <select
+              id="competition"
               value={form.tournament_id}
-              onChange={(e) => setForm({ ...form, tournament_id: e.target.value })}
+              onChange={(e) => { setEditingId(undefined); setForm({ ...emptyForm, tournament_id: e.target.value }); }}
               className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             >
               {["Selecciones", "Clubes", "Premios"].map((g) => (
@@ -202,6 +224,13 @@ function Simulaciones() {
                     ))}
                 </optgroup>
               ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="official-edition">Editar edición real</Label>
+            <select id="official-edition" value={replaces ? form.year : ""} onChange={(e) => { if (e.target.value) loadOfficial(Number(e.target.value)); }} className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
+              <option value="">Elegir edición histórica…</option>
+              {options.find((o) => o.id === form.tournament_id)?.years.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -231,7 +260,7 @@ function Simulaciones() {
           </div>
           {replaces && (
             <p className="rounded-md border border-accent/50 px-3 py-2 text-xs text-accent">
-              Ya existe un resultado oficial para {form.year}: tu simulación lo va a reemplazar.
+              {form.year}: se guardará tu versión privada en lugar del resultado oficial.
             </p>
           )}
           <div className={kind === "club" ? "hidden" : ""}>
@@ -245,7 +274,7 @@ function Simulaciones() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="champ">{L.champ}</Label>
+              <Label htmlFor="champ">{L.champ}{kind === "nation" && ` · ${editionPoints(form, 1)} puntos`}</Label>
               {kind === "nation" ? <CountrySelect id="champ" value={form.champion} onChange={(value) => setForm({ ...form, champion: value })} /> : <Input
                 id="champ"
                 value={form.champion}
@@ -253,7 +282,7 @@ function Simulaciones() {
               />}
             </div>
             <div>
-              <Label htmlFor="run">{L.run}</Label>
+              <Label htmlFor="run">{L.run}{kind === "nation" && ` · ${editionPoints(form, 2)} puntos`}</Label>
               {kind === "nation" ? <CountrySelect id="run" value={form.runner_up} onChange={(value) => setForm({ ...form, runner_up: value })} /> : <Input
                 id="run"
                 value={form.runner_up}
@@ -263,7 +292,7 @@ function Simulaciones() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="third">{L.third}</Label>
+              <Label htmlFor="third">{L.third}{kind === "nation" && ` · ${editionPoints(form, 3)} puntos`}</Label>
               {kind === "nation" ? <CountrySelect id="third" value={form.thirdText} onChange={(value) => setForm({ ...form, thirdText: value })} /> : <Input
                 id="third"
                 value={form.thirdText}
@@ -271,7 +300,7 @@ function Simulaciones() {
               />}
             </div>
             <div className={kind === "award" ? "hidden" : ""}>
-              <Label htmlFor="fourth">Cuarto(s)</Label>
+              <Label htmlFor="fourth">Cuarto(s){kind === "nation" && ` · ${editionPoints(form, 4)} puntos`}</Label>
               {kind === "nation" ? <CountrySelect id="fourth" value={form.fourthText} onChange={(value) => setForm({ ...form, fourthText: value })} /> : <Input
                 id="fourth"
                 value={form.fourthText}
@@ -292,7 +321,7 @@ function Simulaciones() {
                     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                       {places.map((place) => (
                         <div key={place} className="min-w-0">
-                          <Label htmlFor={`place-${place}`}>Puesto {place}</Label>
+                          <Label htmlFor={`place-${place}`}>Puesto {place} · {editionPoints(form, place)} puntos</Label>
                           <CountrySelect id={`place-${place}`} value={form.placements.find((p) => p.place === place)?.team ?? ""} onChange={(team) => setForm((current) => ({
                             ...current,
                             placements: [...current.placements.filter((p) => p.place !== place), ...(team ? [{ team, place }] : [])].sort((a, b) => a.place - b.place),
