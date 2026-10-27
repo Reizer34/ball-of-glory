@@ -53,7 +53,7 @@ const copaAmerica = `
 1956|Uruguay|6|Uruguay|Chile|Argentina|Brasil
 1957|Perú|7|Argentina|Brasil|Uruguay|Perú
 1959|Argentina|7|Argentina|Brasil|Paraguay|Perú
-1959 (Ecuador)|Ecuador|5|Uruguay|Argentina|Brasil|Ecuador
+1959 Ecuador|Ecuador|5|Uruguay|Argentina|Brasil|Ecuador
 1963|Bolivia|7|Bolivia|Paraguay|Argentina|Brasil
 1967|Uruguay|6|Uruguay|Argentina|Chile|Paraguay
 1975|Varias sedes|10|Perú|Colombia|Brasil|
