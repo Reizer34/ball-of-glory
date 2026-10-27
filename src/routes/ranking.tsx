@@ -44,8 +44,8 @@ function Ranking() {
       <p className="-mt-3 mb-6 max-w-3xl text-sm text-muted-foreground">
         En cada edición, el campeón recibe tantos puntos como selecciones participaron (con 48
         equipos, 48 puntos), el subcampeón uno menos, el tercero dos menos y así hasta el último, que
-        recibe 1 punto. Hoy están cargados los puestos del 1º al 4º de cada edición; el resto de las
-        posiciones se irá completando.
+        recibe 1 punto. Los datos históricos incluyen los cuatro primeros; las simulaciones suman
+        también los demás puestos que hayas registrado.
       </p>
 
       <div className="mb-6 flex flex-wrap items-center gap-4">
@@ -91,7 +91,7 @@ function Ranking() {
               {r.points}
             </span>
             <span className="w-24 text-right text-xs text-muted-foreground">
-              {r.appearances} podios/4º
+              {r.appearances} participaciones
             </span>
           </div>
         ))}
