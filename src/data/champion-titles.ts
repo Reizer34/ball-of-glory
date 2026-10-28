@@ -20,8 +20,7 @@ export function titleFormat(tournamentId: string, edition: Edition): ChampionTit
     || (tournamentId === "concacaf" && year <= 1989)
     || (tournamentId === "copa-oceania" && year === 2008)) return "league";
   if ((tournamentId === "copa-america" && [1975, 1979, 1983].includes(year))
-    || (tournamentId === "copa-oceania" && [1996, 2016].includes(year) === false && year === 2004)) return "two-legs";
-  if (tournamentId === "copa-oceania" && year === 1996) return "two-legs";
+    || (tournamentId === "copa-oceania" && [1996, 2004].includes(year))) return "two-legs";
   return ["mundial", "copa-america", "eurocopa", "copa-asiatica", "copa-africa", "copa-oceania", "concacaf", "confederaciones"].includes(tournamentId) ? "final" : "unknown";
 }
 
