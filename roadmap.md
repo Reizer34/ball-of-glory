@@ -1,4 +1,6 @@
 # Country autocomplete
+- [ ] Add the country champion visual with per-title opponent badges, competition filters and accessible details.
+- [ ] Test title derivation and verify official and private history readback on desktop and mobile.
 - [x] Verify exact descending points for every participant count.
 - [x] Allow loading and privately replacing official historical editions of any year.
 - [x] Verify historical save, replacement, country points and official restoration end to end.
