@@ -3,6 +3,7 @@ import { ChevronDown, Globe2, X } from "lucide-react";
 import { findCountry, searchCountries, type Country } from "@/data/countries";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CountryFlag } from "@/components/CountryFlag";
 
 interface CountrySelectProps {
   id: string;
@@ -46,7 +47,7 @@ export function CountrySelect({ id, value, onChange, multiple = false }: Country
         <div className="mb-2 flex flex-wrap gap-1.5">
           {selected.map((name) => (
             <span key={name} className="inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-secondary pl-2 text-sm">
-              <span aria-hidden="true">{findCountry(name)?.flag ?? "🌐"}</span>
+              <span aria-hidden="true"><CountryFlag country={name} /></span>
               <span className="min-w-0 break-words">{name}</span>
               <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Quitar ${name}`} title={`Quitar ${name}`} onClick={() => onChange(selected.filter((item) => item !== name).join(", "))}>
                 <X />
@@ -56,7 +57,7 @@ export function CountrySelect({ id, value, onChange, multiple = false }: Country
         </div>
       )}
       <div className="flex min-h-10 items-center rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
-        <span className="ml-3 shrink-0 text-lg" aria-hidden="true">{country && query === value ? country.flag : <Globe2 className="size-4 text-muted-foreground" />}</span>
+        <span className="ml-3 shrink-0 text-lg" aria-hidden="true">{country && query === value ? <CountryFlag country={country.name} /> : <Globe2 className="size-4 text-muted-foreground" />}</span>
         <input
           ref={inputRef}
           id={id}
@@ -97,7 +98,7 @@ export function CountrySelect({ id, value, onChange, multiple = false }: Country
           {matches.length === 0 && <p role="status" className="px-3 py-3 text-sm text-muted-foreground">No se encontraron países.</p>}
           {matches.map((entry, index) => (
             <Button key={entry.code} id={`${listId}-${index}`} data-index={index} role="option" aria-selected={index === active} type="button" variant="ghost" className={cn("h-auto min-h-9 w-full justify-start whitespace-normal text-left", index === active && "bg-secondary text-secondary-foreground")} onMouseDown={(event) => event.preventDefault()} onClick={() => select(entry)} onMouseEnter={() => setActive(index)}>
-              <span className="text-lg" aria-hidden="true">{entry.flag}</span><span className="min-w-0 break-words">{entry.name}</span>
+              <span className="text-lg" aria-hidden="true"><CountryFlag country={entry.name} /></span><span className="min-w-0 break-words">{entry.name}</span>
             </Button>
           ))}
         </div>

@@ -45,6 +45,7 @@ export const countries: Country[] = [
   {
     "code": "SA",
     "name": "Arabia Saudí",
+    "aliases": ["Arabia Saudita", "Saudi Arabia", "KSA"],
     "flag": "🇸🇦"
   },
   {
@@ -1263,17 +1264,17 @@ export const countries: Country[] = [
   {
     "code": "GB-ENG",
     "name": "Inglaterra",
-    "flag": "🏴"
+    "flag": "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}"
   },
   {
     "code": "GB-SCT",
     "name": "Escocia",
-    "flag": "🏴"
+    "flag": "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}"
   },
   {
     "code": "GB-WLS",
     "name": "Gales",
-    "flag": "🏴"
+    "flag": "\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}"
   },
   {
     "code": "GB-NIR",
