@@ -6,6 +6,8 @@ import { canonicalTeam, placeLabel, predecessorsOf, resultsForCountry } from "@/
 import { Medal, SectionTitle } from "@/components/PodiumBits";
 import { Badge } from "@/components/ui/badge";
 import { stageForPlace } from "@/data/placements";
+import { CountryChampionCard } from "@/components/CountryChampionCard";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/paises/$country")({
   loader: ({ params }) => ({ country: canonicalTeam(decodeURIComponent(params.country)) }),
@@ -58,8 +60,10 @@ function CountryPage() {
       {played.length > 0 && (
         <div className="mb-6 flex flex-wrap gap-2">
           {[{ id: "todos", shortName: "Todo el historial" }, ...played].map((t) => (
-            <button
+            <Button
               key={t.id}
+              variant="outline"
+              aria-pressed={t.id === filter}
               onClick={() => setFilter(t.id)}
               className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
                 t.id === filter
@@ -68,10 +72,12 @@ function CountryPage() {
               }`}
             >
               {t.shortName}
-            </button>
+            </Button>
           ))}
         </div>
       )}
+
+      <CountryChampionCard country={country} tournaments={tournaments} filter={filter} />
 
       {results.length === 0 ? (
         <p className="text-muted-foreground">
