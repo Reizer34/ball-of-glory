@@ -3,6 +3,17 @@ import assert from "node:assert/strict";
 import { countries, findCountry, searchCountries } from "./countries";
 
 describe("country autocomplete", () => {
+  test("Arabia Saudita resolves to its Saudi flag under both Spanish names", () => {
+    assert.equal(findCountry("Arabia Saudita")?.flag, "🇸🇦");
+    assert.equal(findCountry("Arabia Saudita"), findCountry("Arabia Saudí"));
+    assert.equal(searchCountries("Arabia Saudita")[0]?.code, "SA");
+  });
+  test("British football flags contain their full subdivision sequence", () => {
+    for (const [name, tag] of [["Inglaterra", "gbeng"], ["Escocia", "gbsct"], ["Gales", "gbwls"]]) {
+      const expected = String.fromCodePoint(0x1f3f4, ...Array.from(tag ?? "", (c) => 0xe0000 + c.charCodeAt(0)), 0xe007f);
+      assert.equal(findCountry(name ?? "")?.flag, expected);
+    }
+  });
   test("Tahití is searchable by its football name and territory name", () => {
     assert.equal(searchCountries("tahiti")[0]?.name, "Tahití");
     assert.equal(findCountry("Polinesia Francesa")?.code, "PF");

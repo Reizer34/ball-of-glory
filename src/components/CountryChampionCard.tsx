@@ -1,6 +1,7 @@
 import { Trophy } from "lucide-react";
 import { canonicalTeam } from "@/data/compute";
 import { findCountry } from "@/data/countries";
+import { CountryFlag } from "@/components/CountryFlag";
 import { championTitles, titleDetail, type ChampionTitle } from "@/data/champion-titles";
 import type { Tournament } from "@/data/parse";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ function TitleBadge({ title }: { title: ChampionTitle }) {
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
             <Button variant="outline" aria-label={label} className="h-auto w-14 flex-col gap-1 rounded-full border-gold/40 bg-background/70 px-1 py-2 hover:border-gold hover:bg-secondary">
-              <span className="text-2xl leading-none" aria-hidden="true">{flag ?? <Trophy className="text-gold" />}</span>
+              <span className="text-2xl leading-none" aria-hidden="true">{flag && opponent ? <CountryFlag country={findCountry(opponent) ? opponent : canonicalTeam(opponent)} /> : <Trophy className="text-gold" />}</span>
               <span className="text-[10px] leading-3 text-muted-foreground">{title.edition.year}</span>
             </Button>
           </PopoverTrigger>
@@ -58,7 +59,7 @@ export function CountryChampionCard({ country, tournaments, filter }: { country:
         </div>
       </TooltipProvider>
       <div className="mx-auto mt-6 flex size-36 items-center justify-center rounded-full border-2 border-gold/60 bg-background shadow-[var(--shadow-trophy)] sm:size-44">
-        <span role="img" aria-label={`Bandera de ${country}`} className="text-7xl leading-none sm:text-8xl">{flag ?? <Trophy className="size-20 text-gold" />}</span>
+        <span role="img" aria-label={`Bandera de ${country}`} className="text-7xl leading-none sm:text-8xl">{flag ? <CountryFlag country={country} /> : <Trophy className="size-20 text-gold" />}</span>
       </div>
       <h2 className="mt-4 text-3xl text-primary">{country}</h2>
       <p className="mt-1 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Trophy className="size-4 text-gold" />{titles.length} {titles.length === 1 ? "título" : "títulos"}{filter !== "todos" ? ` · ${groups[0]?.shortName ?? ""}` : " internacionales"}</p>
