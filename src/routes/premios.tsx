@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute } from "@tanstack/react-router";
 import { ballonDOrNote, goldenShoeNote, type AwardWinner } from "@/data/awards";
 import { SectionTitle } from "@/components/PodiumBits";
@@ -90,7 +90,7 @@ function List({
 
 function Premios() {
   const { user } = useAuth();
-  const [withSims, setWithSims] = useState(false);
+  const [withSims, setWithSims] = useWithSims();
   const { ballon, shoe } = useAwards(withSims && !!user);
   return (
     <div>

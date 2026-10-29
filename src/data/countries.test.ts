@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { countries, findCountry, searchCountries } from "./countries";
 
 describe("country autocomplete", () => {
+  test("Birmania resolves to Myanmar and its flag", () => {
+    assert.equal(findCountry("Birmania")?.flag, "🇲🇲");
+    assert.equal(findCountry("Myanmar")?.code, "MM");
+    assert.equal(findCountry("Birmania"), findCountry("Myanmar (Birmania)"));
+  });
   test("Arabia Saudita resolves to its Saudi flag under both Spanish names", () => {
     assert.equal(findCountry("Arabia Saudita")?.flag, "🇸🇦");
     assert.equal(findCountry("Arabia Saudita"), findCountry("Arabia Saudí"));

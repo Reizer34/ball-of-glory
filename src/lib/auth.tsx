@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { createAuthSessionSync } from "./auth-session-sync";
 
 type AuthValue = {
   session: Session | null;
@@ -21,15 +22,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const sync = createAuthSessionSync<Session>((s) => {
       setSession(s);
       setLoading(false);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      sync.event(s);
     });
-    return () => sub.subscription.unsubscribe();
+    void supabase.auth.getSession().then(({ data }) => {
+      sync.initial(data.session);
+    }).catch(() => sync.initial(null));
+    return () => {
+      sync.stop();
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   return (

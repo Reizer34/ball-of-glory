@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 const STORAGE_KEY = "palmares:with-sims";
+const listeners = new Set<(value: boolean) => void>();
 
 /**
  * Persisted "incluir mis simulaciones" toggle.
@@ -11,15 +12,24 @@ export function useWithSims() {
   const [withSims, setWithSimsState] = useState(false);
 
   useEffect(() => {
+    listeners.add(setWithSimsState);
     try {
-      if (window.localStorage.getItem(STORAGE_KEY) === "1") setWithSimsState(true);
+      setWithSimsState(window.localStorage.getItem(STORAGE_KEY) === "1");
     } catch {
       // storage unavailable: keep default off
     }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) setWithSimsState(event.newValue === "1");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(setWithSimsState);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const setWithSims = useCallback((value: boolean) => {
-    setWithSimsState(value);
+    listeners.forEach((listener) => listener(value));
     try {
       window.localStorage.setItem(STORAGE_KEY, value ? "1" : "0");
     } catch {

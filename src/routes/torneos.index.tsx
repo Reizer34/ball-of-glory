@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
 import { SectionTitle } from "@/components/PodiumBits";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/torneos/")({
 
 function TorneosIndex() {
   const { user } = useAuth();
-  const [withSims, setWithSims] = useState(false);
+  const [withSims, setWithSims] = useWithSims();
   const tournaments = useTournaments(withSims && !!user);
 
   return (

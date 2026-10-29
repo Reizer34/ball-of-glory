@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSimulationDraft } from "@/hooks/useSimulationDraft";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { nationalTournaments } from "@/data/nations";
@@ -70,9 +70,7 @@ function Simulaciones() {
   const { data: sims } = useSimulations();
   const save = useSaveSimulation();
   const del = useDeleteSimulation();
-  const [form, setForm] = useState(emptyForm);
-  const [editingId, setEditingId] = useState<string | undefined>();
-  const [officialLabel, setOfficialLabel] = useState("");
+  const { form, setForm, editingId, setEditingId, officialLabel, setOfficialLabel, ready } = useSimulationDraft(user?.id, emptyForm);
   const [cutoff, setCutoff] = useSimCutoff();
   const kind = kindOf(form.tournament_id);
   const replaces = options.find((o) => o.id === form.tournament_id)?.years.includes(Number(form.year));
@@ -83,7 +81,7 @@ function Simulaciones() {
         ? { champ: "Campeón", run: "Subcampeón", third: "Tercero(s) / semifinalistas", note: "Nota" }
         : { champ: "Campeón", run: "Subcampeón", third: "Tercero(s)", note: "Nota" };
 
-  if (loading) return <p className="text-muted-foreground">Cargando...</p>;
+  if (loading || (user && !ready)) return <p className="text-muted-foreground">Cargando...</p>;
 
   if (!user) {
     return (
@@ -176,6 +174,7 @@ function Simulaciones() {
       toast.success(editingId ? "Simulación actualizada" : "Simulación guardada");
       setForm(emptyForm);
       setEditingId(undefined);
+      setOfficialLabel("");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo guardar");
     }
@@ -357,6 +356,7 @@ function Simulaciones() {
                 onClick={() => {
                   setEditingId(undefined);
                   setForm(emptyForm);
+                  setOfficialLabel("");
                 }}
               >
                 Cancelar

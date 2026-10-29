@@ -10,7 +10,10 @@
 <!-- LOVABLE:END -->
 
 - Country selectors use a bundled Spanish ISO catalog and emoji flags, keeping suggestions available without network requests; stored simulation values remain country-name strings for compatibility.
-- Render country flags through CountryFlag; England uses a bundled flag image because subdivision emoji rendering varies across devices.
+- Render country flags through CountryFlag; British subdivision flags use image assets because subdivision emoji rendering varies across devices.
 - National simulations keep the existing podium fields and store additional team/position results separately; shared placement helpers drive round labels and validation so editing, histories and points stay consistent.
 - Official editions remain immutable shared data; private edits load their existing fields and replace matching years through a shared merge helper, preventing double-counting historical editions.
 - Champion badges derive from the same merged tournament history as country results; a shared format classifier distinguishes league titles, two-leg finals and simulations without inferring unrecorded scores.
+- All simulation inclusion switches use the shared persistent hook so navigation and reloads preserve a consistent choice.
+- Initial auth reads cannot override newer auth events or update an unmounted provider, preventing stale session flicker without suppressing genuine sign-out.
+- Simulation drafts use validated, account-scoped browser storage and restore only after authentication; form values and edit identity recover together after reloads without crossing accounts.

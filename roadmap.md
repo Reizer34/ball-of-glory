@@ -1,4 +1,7 @@
 # Country autocomplete
+- [x] Finish persistent simulation toggles across the six pending pages.
+- [x] Prevent mobile session interruptions from losing the simulation draft and verify authenticated recovery.
+- [x] Correct Scotland, Wales and Myanmar flags and verify country lookup.
 - [x] Add the country champion visual with per-title opponent badges, competition filters and accessible details.
 - [x] Test title derivation and verify official and private history readback on desktop and mobile.
 - [x] Verify exact descending points for every participant count.
