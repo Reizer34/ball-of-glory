@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute } from "@tanstack/react-router";
 import { buildPointsTable } from "@/data/compute";
 import { useTournaments } from "@/lib/simulations";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/ranking")({
 
 function Ranking() {
   const { user } = useAuth();
-  const [withSims, setWithSims] = useState(false);
+  const [withSims, setWithSims] = useWithSims();
   const [filter, setFilter] = useState("todos");
   const merged = useTournaments(withSims && !!user);
   const selected = filter === "todos" ? merged : merged.filter((t) => t.id === filter);

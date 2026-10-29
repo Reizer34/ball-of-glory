@@ -808,6 +808,7 @@ export const countries: Country[] = [
   {
     "code": "MM",
     "name": "Myanmar (Birmania)",
+    "aliases": ["Myanmar", "Birmania", "Burma"],
     "flag": "🇲🇲"
   },
   {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { useClubCompetitions } from "@/lib/simulations";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/clubes")({
 
 function Clubes() {
   const { user } = useAuth();
-  const [withSims, setWithSims] = useState(false);
+  const [withSims, setWithSims] = useWithSims();
   const clubCompetitions = useClubCompetitions(withSims && !!user);
   const [active, setActive] = useState(clubCompetitions[0]!.id);
   const comp = clubCompetitions.find((c) => c.id === active)!;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
 import { clubCompetitions } from "@/data/clubs";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { user } = useAuth();
-  const [withSims, setWithSims] = useState(false);
+  const [withSims, setWithSims] = useWithSims();
   const merged = useTournaments(withSims && !!user);
   const medals = buildMedalTable(merged).slice(0, 6);
   const totalEditions = merged.reduce((n, t) => n + t.editions.length, 0);
