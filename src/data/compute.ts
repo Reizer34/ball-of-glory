@@ -1,5 +1,6 @@
 import type { Edition, Tournament } from "./parse";
 import { nationalTournaments } from "./nations";
+import { findCountry, normalizeCountrySearch } from "./countries";
 
 export type MedalRow = {
   team: string;
@@ -31,7 +32,39 @@ export const successors: Record<string, string> = {
   "Unión Soviética": "Rusia",
 };
 
-export const canonicalTeam = (name: string) => successors[name] ?? name;
+let officialByCode: Map<string, string> | null = null;
+let officialByKey: Map<string, string> | null = null;
+function officialNames() {
+  if (!officialByCode || !officialByKey) {
+    officialByCode = new Map();
+    officialByKey = new Map();
+    for (const t of nationalTournaments) {
+      for (const e of t.editions) {
+        for (const raw of [e.champion, e.runnerUp, ...e.third, ...e.fourth, ...e.hosts, ...(e.placements ?? []).map((p) => p.team)]) {
+          if (!raw) continue;
+          const name = successors[raw] ?? raw;
+          const key = normalizeCountrySearch(name);
+          if (!officialByKey.has(key)) officialByKey.set(key, name);
+          const code = findCountry(name)?.code;
+          if (code && !officialByCode.has(code)) officialByCode.set(code, name);
+        }
+      }
+    }
+  }
+  return { byCode: officialByCode, byKey: officialByKey };
+}
+
+/** Unifica nombres (sucesores, acentos y alias del catálogo) con el nombre usado en los datos oficiales. */
+export function canonicalTeam(name: string): string {
+  const trimmed = name.trim();
+  const base = successors[trimmed] ?? trimmed;
+  const { byCode, byKey } = officialNames();
+  const byName = byKey.get(normalizeCountrySearch(base));
+  if (byName) return byName;
+  const country = base.length > 3 ? findCountry(base) : undefined;
+  if (country) return byCode.get(country.code) ?? country.name;
+  return base;
+}
 
 export const predecessorsOf = (name: string) =>
   Object.entries(successors)
