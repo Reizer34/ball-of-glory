@@ -7,6 +7,7 @@ import { Medal, SectionTitle } from "@/components/PodiumBits";
 import { Badge } from "@/components/ui/badge";
 import { stageForPlace } from "@/data/placements";
 import { CountryChampionCard } from "@/components/CountryChampionCard";
+import { CountryStageSummary } from "@/components/CountryStageSummary";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/paises/$country")({
@@ -100,6 +101,9 @@ function CountryPage() {
               </div>
             ))}
           </div>
+
+          <CountryStageSummary results={results} />
+
 
           <div className="surface-card overflow-x-auto">
             <table className="w-full text-sm">
