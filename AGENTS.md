@@ -17,3 +17,4 @@
 - All simulation inclusion switches use the shared persistent hook so navigation and reloads preserve a consistent choice.
 - Initial auth reads cannot override newer auth events or update an unmounted provider, preventing stale session flicker without suppressing genuine sign-out.
 - Simulation drafts use validated, account-scoped browser storage and restore only after authentication; form values and edit identity recover together after reloads without crossing accounts.
+- Team names pass through canonicalTeam, which maps successors, accents and catalog aliases to the official data spelling, so simulations and official results share one table row.
