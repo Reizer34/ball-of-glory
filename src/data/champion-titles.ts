@@ -1,4 +1,6 @@
 import { canonicalTeam } from "./compute";
+import { officialFinal } from "./finals";
+import { formatScore } from "./matches";
 import type { Tournament, Edition } from "./parse";
 
 export type ChampionTitle = {
@@ -43,6 +45,10 @@ export function titleDetail(title: ChampionTitle): string {
     case "two-legs": return `Ganó la final de ida y vuelta ante ${rival}. Marcador no registrado.`;
     case "simulation": return `Título simulado. Subcampeón: ${rival}. Formato y marcador no registrados.`;
     case "unknown": return `Subcampeón: ${rival}. Formato y marcador no registrados.`;
-    case "final": return title.opponent ? `Venció a ${rival} en la final. Marcador no registrado.` : "Rival y marcador de la final no registrados.";
+    case "final": {
+      const final = officialFinal(title.tournamentId, title.edition.label);
+      if (final && title.opponent) return `Venció a ${rival} por ${formatScore(final)} en la final.${final.note ? ` ${final.note}.` : ""}`;
+      return title.opponent ? `Venció a ${rival} en la final. Marcador no registrado.` : "Rival y marcador de la final no registrados.";
+    }
   }
 }
