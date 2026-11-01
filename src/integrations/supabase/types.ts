@@ -65,6 +65,108 @@ export type Database = {
         }
         Relationships: []
       }
+      tournament_matches: {
+        Row: {
+          away: string
+          away_goals: number
+          away_pens: number | null
+          created_at: string
+          edition_label: string
+          extra_time: boolean
+          group_name: string | null
+          home: string
+          home_goals: number
+          home_pens: number | null
+          id: string
+          played_on: string | null
+          stage: string
+          tournament_id: string
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          away: string
+          away_goals?: number
+          away_pens?: number | null
+          created_at?: string
+          edition_label: string
+          extra_time?: boolean
+          group_name?: string | null
+          home: string
+          home_goals?: number
+          home_pens?: number | null
+          id?: string
+          played_on?: string | null
+          stage: string
+          tournament_id: string
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          away?: string
+          away_goals?: number
+          away_pens?: number | null
+          created_at?: string
+          edition_label?: string
+          extra_time?: boolean
+          group_name?: string | null
+          home?: string
+          home_goals?: number
+          home_pens?: number | null
+          id?: string
+          played_on?: string | null
+          stage?: string
+          tournament_id?: string
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      tournament_setups: {
+        Row: {
+          created_at: string
+          edition_label: string
+          group_mode: string
+          groups: Json
+          hosts: string[]
+          id: string
+          teams: number
+          tournament_id: string
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          edition_label: string
+          group_mode?: string
+          groups?: Json
+          hosts?: string[]
+          id?: string
+          teams?: number
+          tournament_id: string
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          edition_label?: string
+          group_mode?: string
+          groups?: Json
+          hosts?: string[]
+          id?: string
+          teams?: number
+          tournament_id?: string
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
