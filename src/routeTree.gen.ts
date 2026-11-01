@@ -18,6 +18,8 @@ import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as SimulacionesRouteImport } from './routes/simulaciones'
 import { Route as PaisesIndexRouteImport } from './routes/paises.index'
 import { Route as PaisesCountryRouteImport } from './routes/paises.$country'
+import { Route as PartidosFinalesRouteImport } from './routes/partidos.finales'
+import { Route as PartidosHistorialRouteImport } from './routes/partidos.historial'
 import { Route as TorneosIndexRouteImport } from './routes/torneos.index'
 import { Route as TorneosIdRouteImport } from './routes/torneos.$id'
 
@@ -66,6 +68,16 @@ const PaisesCountryRoute = PaisesCountryRouteImport.update({
   path: '/paises/$country',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PartidosFinalesRoute = PartidosFinalesRouteImport.update({
+  id: '/partidos/finales',
+  path: '/partidos/finales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartidosHistorialRoute = PartidosHistorialRouteImport.update({
+  id: '/partidos/historial',
+  path: '/partidos/historial',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TorneosIndexRoute = TorneosIndexRouteImport.update({
   id: '/torneos/',
   path: '/torneos/',
@@ -86,6 +98,8 @@ export interface FileRoutesByFullPath {
   '/ranking': typeof RankingRoute
   '/simulaciones': typeof SimulacionesRoute
   '/paises/$country': typeof PaisesCountryRoute
+  '/partidos/finales': typeof PartidosFinalesRoute
+  '/partidos/historial': typeof PartidosHistorialRoute
   '/torneos/$id': typeof TorneosIdRoute
   '/paises/': typeof PaisesIndexRoute
   '/torneos/': typeof TorneosIndexRoute
@@ -99,6 +113,8 @@ export interface FileRoutesByTo {
   '/ranking': typeof RankingRoute
   '/simulaciones': typeof SimulacionesRoute
   '/paises/$country': typeof PaisesCountryRoute
+  '/partidos/finales': typeof PartidosFinalesRoute
+  '/partidos/historial': typeof PartidosHistorialRoute
   '/torneos/$id': typeof TorneosIdRoute
   '/paises': typeof PaisesIndexRoute
   '/torneos': typeof TorneosIndexRoute
@@ -113,6 +129,8 @@ export interface FileRoutesById {
   '/ranking': typeof RankingRoute
   '/simulaciones': typeof SimulacionesRoute
   '/paises/$country': typeof PaisesCountryRoute
+  '/partidos/finales': typeof PartidosFinalesRoute
+  '/partidos/historial': typeof PartidosHistorialRoute
   '/torneos/$id': typeof TorneosIdRoute
   '/paises/': typeof PaisesIndexRoute
   '/torneos/': typeof TorneosIndexRoute
@@ -128,6 +146,8 @@ export interface FileRouteTypes {
     | '/ranking'
     | '/simulaciones'
     | '/paises/$country'
+    | '/partidos/finales'
+    | '/partidos/historial'
     | '/torneos/$id'
     | '/paises/'
     | '/torneos/'
@@ -141,6 +161,8 @@ export interface FileRouteTypes {
     | '/ranking'
     | '/simulaciones'
     | '/paises/$country'
+    | '/partidos/finales'
+    | '/partidos/historial'
     | '/torneos/$id'
     | '/paises'
     | '/torneos'
@@ -154,6 +176,8 @@ export interface FileRouteTypes {
     | '/ranking'
     | '/simulaciones'
     | '/paises/$country'
+    | '/partidos/finales'
+    | '/partidos/historial'
     | '/torneos/$id'
     | '/paises/'
     | '/torneos/'
@@ -168,6 +192,8 @@ export interface RootRouteChildren {
   RankingRoute: typeof RankingRoute
   SimulacionesRoute: typeof SimulacionesRoute
   PaisesCountryRoute: typeof PaisesCountryRoute
+  PartidosFinalesRoute: typeof PartidosFinalesRoute
+  PartidosHistorialRoute: typeof PartidosHistorialRoute
   TorneosIdRoute: typeof TorneosIdRoute
   PaisesIndexRoute: typeof PaisesIndexRoute
   TorneosIndexRoute: typeof TorneosIndexRoute
@@ -238,6 +264,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PaisesCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/partidos/finales': {
+      id: '/partidos/finales'
+      path: '/partidos/finales'
+      fullPath: '/partidos/finales'
+      preLoaderRoute: typeof PartidosFinalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partidos/historial': {
+      id: '/partidos/historial'
+      path: '/partidos/historial'
+      fullPath: '/partidos/historial'
+      preLoaderRoute: typeof PartidosHistorialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/torneos/': {
       id: '/torneos/'
       path: '/torneos'
@@ -264,6 +304,8 @@ const rootRouteChildren: RootRouteChildren = {
   RankingRoute: RankingRoute,
   SimulacionesRoute: SimulacionesRoute,
   PaisesCountryRoute: PaisesCountryRoute,
+  PartidosFinalesRoute: PartidosFinalesRoute,
+  PartidosHistorialRoute: PartidosHistorialRoute,
   TorneosIdRoute: TorneosIdRoute,
   PaisesIndexRoute: PaisesIndexRoute,
   TorneosIndexRoute: TorneosIndexRoute,
