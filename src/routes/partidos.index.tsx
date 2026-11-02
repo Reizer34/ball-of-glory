@@ -9,6 +9,8 @@ import {
   STAGES,
   autoGroups,
   computeEditionResult,
+  editionParticipants,
+  fillGroups,
   groupTable,
   knockoutStagesFor,
   sortGroupByStats,
@@ -88,6 +90,17 @@ function Partidos() {
   const year = choice === NEW ? newYear : official?.year ?? Number(label.replace(/[^0-9]/g, ""));
   const savedSetup = setups?.find((s) => s.tournament_id === tournamentId && s.edition_label === label);
   const ownEditions = (setups ?? []).filter((s) => s.tournament_id === tournamentId && !tournament?.editions.some((e) => e.label === s.edition_label));
+  // Simulación guardada para esta edición: une los partidos con lo que ya cargaste en Simulaciones.
+  const sim = sims?.find((s) => s.tournament_id === tournamentId && String(s.year) === label);
+  const simEditions = (sims ?? [])
+    .filter((s) => s.tournament_id === tournamentId)
+    .map((s) => String(s.year))
+    .filter((l) => !tournament?.editions.some((e) => e.label === l) && !ownEditions.some((o) => o.edition_label === l))
+    .sort();
+  const simLabels = new Set((sims ?? []).filter((s) => s.tournament_id === tournamentId).map((s) => String(s.year)));
+  const participants = editionParticipants(
+    sim ? { champion: sim.champion, runnerUp: sim.runner_up, third: sim.third, fourth: sim.fourth, placements: sim.placements } : official,
+  );
 
   // Cargar la configuración guardada o partir de los datos oficiales, sin tocarlos.
   useEffect(() => {
@@ -95,14 +108,15 @@ function Partidos() {
     if (savedSetup) {
       setSetup({ teams: savedSetup.teams, hosts: savedSetup.hosts.join(", "), mode: savedSetup.group_mode, groups: savedSetup.groups });
     } else {
-      const teams = official?.teams || 16;
-      setSetup({ teams, hosts: official?.hosts.join(", ") ?? "", mode: "auto", groups: autoGroups(teams) });
+      const teams = sim?.teams || official?.teams || 16;
+      const hosts = sim?.hosts.length ? sim.hosts : official?.hosts ?? [];
+      setSetup({ teams, hosts: hosts.join(", "), mode: "auto", groups: autoGroups(teams) });
     }
     setDirty(false);
     setForm(emptyMatch());
     setOpenGroups({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tournamentId, label, setupsReady, savedSetup?.id]);
+  }, [tournamentId, label, setupsReady, savedSetup?.id, sim?.id]);
 
   const editionMatches = useMemo(
     () => (matches ?? []).filter((m) => m.tournament_id === tournamentId && m.edition_label === label),
@@ -271,8 +285,13 @@ function Partidos() {
                 {ownEditions.map((s) => <option key={s.id} value={s.edition_label}>{s.edition_label}</option>)}
               </optgroup>
             )}
+            {simEditions.length > 0 && (
+              <optgroup label="Mis simulaciones">
+                {simEditions.map((l) => <option key={l} value={l}>{l} (simulada)</option>)}
+              </optgroup>
+            )}
             <optgroup label="Ediciones reales">
-              {[...(tournament?.editions ?? [])].reverse().map((e) => <option key={e.label} value={e.label}>{e.label}</option>)}
+              {[...(tournament?.editions ?? [])].reverse().map((e) => <option key={e.label} value={e.label}>{e.label}{simLabels.has(e.label) ? " (con tu simulación)" : ""}</option>)}
             </optgroup>
           </select>
         </div>
@@ -317,6 +336,36 @@ function Partidos() {
               : "Agregá los grupos y selecciones que quieras; en los partidos podés usar cualquier ronda."}
           </p>
         </fieldset>
+        {participants.length > 0 && (() => {
+          const placed = new Set(setup.groups.flatMap((g) => g.teams.filter(Boolean).map((t) => canonicalTeam(t))));
+          const missing = participants.filter((t) => !placed.has(t));
+          return (
+            <div className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold">
+                {sim ? "Selecciones de tu simulación" : "Selecciones de la edición real"} ({participants.length}{setup.teams > participants.length ? ` de ${setup.teams}` : ""})
+              </p>
+              <p className="mb-2 text-xs text-muted-foreground">
+                {missing.length ? `${missing.length} todavía sin grupo.` : "Todas ya están en un grupo."} Las marcadas en dorado ya están ubicadas.
+              </p>
+              <ul className="mb-3 flex flex-wrap gap-1.5">
+                {participants.map((t) => (
+                  <li key={t} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${placed.has(t) ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>
+                    <CountryFlag country={t} /> {t}
+                  </li>
+                ))}
+              </ul>
+              <Button type="button" size="sm" variant="outline" disabled={!missing.length} onClick={() => {
+                const r = fillGroups(setup.groups, missing);
+                updateSetup({ groups: r.groups });
+                setOpenGroups({});
+                if (r.leftover.length) toast.warning(`No entraron ${r.leftover.length} selecciones: subí la cantidad de participantes o agregá grupos.`);
+                else toast.success("Selecciones repartidas en los grupos. Podés moverlas con las flechas.");
+              }}>
+                Repartir en los grupos
+              </Button>
+            </div>
+          );
+        })()}
       </section>
 
       <section className="mb-6">
