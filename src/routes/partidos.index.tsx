@@ -95,7 +95,7 @@ function Partidos() {
   const simEditions = (sims ?? [])
     .filter((s) => s.tournament_id === tournamentId)
     .map((s) => String(s.year))
-    .filter((l) => !tournament?.editions.some((e) => e.label === l) && !ownEditions.some((o) => o.edition_label === l))
+    .filter((l, i, all) => all.indexOf(l) === i && !tournament?.editions.some((e) => e.label === l) && !ownEditions.some((o) => o.edition_label === l))
     .sort();
   const simLabels = new Set((sims ?? []).filter((s) => s.tournament_id === tournamentId).map((s) => String(s.year)));
   const participants = editionParticipants(
