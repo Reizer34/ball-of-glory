@@ -11,6 +11,7 @@ const nav = [
   { to: "/paises", label: "Países" },
   { to: "/premios", label: "Premios" },
   { to: "/clubes", label: "Clubes" },
+  { to: "/partidos", label: "Partidos" },
   { to: "/simulaciones", label: "Simulaciones" },
 ] as const;
 

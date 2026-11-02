@@ -80,6 +80,7 @@ function Partidos() {
   const [setup, setSetup] = useState<Setup>({ teams: 48, hosts: "", mode: "auto", groups: autoGroups(48) });
   const [dirty, setDirty] = useState(false);
   const [form, setForm] = useState<MatchForm>(emptyMatch());
+  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>({});
 
   const tournament = nationalTournaments.find((t) => t.id === tournamentId) ?? nationalTournaments[0];
   const official = tournament?.editions.find((e) => e.label === choice);
@@ -99,6 +100,7 @@ function Partidos() {
     }
     setDirty(false);
     setForm(emptyMatch());
+    setOpenGroups({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tournamentId, label, setupsReady, savedSetup?.id]);
 
@@ -367,7 +369,7 @@ function Partidos() {
                     </table>
                   </div>
                 )}
-                <details open={g.teams.every((t) => !t)}>
+                <details open={openGroups[gi] ?? g.teams.some((t) => !t)} onToggle={(e) => { const isOpen = e.currentTarget.open; setOpenGroups((o) => (o[gi] === isOpen ? o : { ...o, [gi]: isOpen })); }}>
                   <summary className="cursor-pointer text-sm text-primary">Selecciones y posiciones</summary>
                   <ol className="mt-2 space-y-2">
                     {g.teams.map((team, ti) => (
