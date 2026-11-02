@@ -100,6 +100,7 @@ function Partidos() {
     }
     setDirty(false);
     setForm(emptyMatch());
+    setOpenGroups({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tournamentId, label, setupsReady, savedSetup?.id]);
 
