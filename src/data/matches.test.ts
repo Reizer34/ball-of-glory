@@ -47,3 +47,19 @@ describe("finales oficiales", () => {
     assert.equal(new Set(keys).size, keys.length);
   });
 });
+
+describe("selecciones de una edición", () => {
+  it("toma campeón, podio y demás puestos sin repetir", async () => {
+    const { editionParticipants } = await import("./matches");
+    assert.deepEqual(
+      editionParticipants({ champion: "España", runnerUp: "Argentina", third: ["Inglaterra"], fourth: ["Francia"], placements: [{ team: "Mali", place: 6 }, { team: "Brasil", place: 5 }] }),
+      ["España", "Argentina", "Inglaterra", "Francia", "Brasil", "Malí"],
+    );
+  });
+  it("reparte en los lugares vacíos de a uno por grupo y respeta los ya ubicados", async () => {
+    const { fillGroups } = await import("./matches");
+    const r = fillGroups([{ name: "A", teams: ["Chile", ""] }, { name: "B", teams: ["", ""] }], ["Chile", "Perú", "Bolivia", "Ecuador", "Uruguay"]);
+    assert.deepEqual(r.groups.map((g) => g.teams), [["Chile", "Bolivia"], ["Perú", "Ecuador"]]);
+    assert.deepEqual(r.leftover, ["Uruguay"]);
+  });
+});

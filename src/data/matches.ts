@@ -189,3 +189,46 @@ export function formatScore(m: Pick<Match, "home_goals" | "away_goals" | "home_p
   if (m.home_pens != null && m.away_pens != null) s += ` (${m.home_pens}-${m.away_pens} pen.)`;
   return s;
 }
+
+type ParticipantSource = {
+  champion: string | null;
+  runnerUp: string | null;
+  third: string[];
+  fourth: string[];
+  placements?: Placement[] | undefined;
+};
+
+/** Selecciones ya registradas en una edición (real o simulada), en orden de puesto y sin repetir. */
+export function editionParticipants(source: ParticipantSource | undefined): string[] {
+  if (!source) return [];
+  const ordered = [
+    source.champion,
+    source.runnerUp,
+    ...source.third,
+    ...source.fourth,
+    ...[...(source.placements ?? [])].sort((a, b) => a.place - b.place).map((p) => p.team),
+  ];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const team of ordered) {
+    const key = team ? canonicalTeam(team) : "";
+    if (key && !seen.has(key)) { seen.add(key); out.push(key); }
+  }
+  return out;
+}
+
+/** Completa los lugares vacíos de los grupos con las selecciones que aún no están en ninguno, sin mover las ya ubicadas. */
+export function fillGroups(groups: GroupDef[], teams: string[]): { groups: GroupDef[]; leftover: string[] } {
+  const placed = new Set(groups.flatMap((g) => g.teams.filter(Boolean).map((t) => canonicalTeam(t))));
+  const queue = teams.map((t) => canonicalTeam(t)).filter((t) => t && !placed.has(t));
+  // Reparte de a uno por grupo (como un sorteo por bombos) para que los mejores no queden juntos.
+  const next = groups.map((g) => ({ ...g, teams: [...g.teams] }));
+  const maxSize = Math.max(0, ...next.map((g) => g.teams.length));
+  for (let slot = 0; slot < maxSize && queue.length; slot++) {
+    for (const g of next) {
+      if (!queue.length) break;
+      if (slot < g.teams.length && !g.teams[slot]) g.teams[slot] = queue.shift() ?? "";
+    }
+  }
+  return { groups: next, leftover: queue };
+}
