@@ -236,7 +236,7 @@ function Partidos() {
         runner_up: result.runnerUp,
         third: result.third,
         fourth: result.fourth,
-        note: "Calculado desde los partidos",
+        note: existing?.note || "Calculado desde los partidos",
         placements: result.placements,
       });
       toast.success("Palmarés actualizado con estos partidos");
