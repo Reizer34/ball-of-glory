@@ -16,3 +16,6 @@
 - [x] Integrate country inputs into simulation national results and host countries without changing club/player inputs.
 - [x] Verify keyboard, clearing, multiple selections and saved simulation flow.
 - [x] Apply required package security update and check application health.
+# Partidos
+- [ ] Agregar "Partidos" al menú y revisar las tres páginas (cargar, historial, finales).
+- [ ] Probar cargar partidos con cuenta real y aplicar al palmarés.
