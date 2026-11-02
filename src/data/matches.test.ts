@@ -1,4 +1,5 @@
-import { describe, expect, it } from "bun:test";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
 import { autoGroups, computeEditionResult, knockoutStagesFor, matchWinner, type Match } from "./matches";
 import { officialFinals } from "./finals";
 
@@ -8,23 +9,23 @@ const m = (stage: Match["stage"], home: string, away: string, hg: number, ag: nu
 
 describe("formato de torneo", () => {
   it("48 selecciones: 12 grupos y desde dieciseisavos", () => {
-    expect(autoGroups(48)).toHaveLength(12);
-    expect(knockoutStagesFor(48)[0]).toBe("r32");
+    assert.equal(autoGroups(48).length, 12);
+    assert.equal(knockoutStagesFor(48)[0], "r32");
   });
   it("32 y 24 selecciones arrancan en octavos", () => {
-    expect(autoGroups(32)).toHaveLength(8);
-    expect(knockoutStagesFor(32)[0]).toBe("r16");
-    expect(knockoutStagesFor(24)[0]).toBe("r16");
+    assert.equal(autoGroups(32).length, 8);
+    assert.equal(knockoutStagesFor(32)[0], "r16");
+    assert.equal(knockoutStagesFor(24)[0], "r16");
   });
   it("10 selecciones: 2 grupos de 5 y desde cuartos", () => {
-    expect(autoGroups(10).map((g) => g.teams.length)).toEqual([5, 5]);
-    expect(knockoutStagesFor(10)[0]).toBe("qf");
+    assert.deepEqual(autoGroups(10).map((g) => g.teams.length), [5, 5]);
+    assert.equal(knockoutStagesFor(10)[0], "qf");
   });
 });
 
 describe("puestos desde partidos", () => {
   it("los penales definen al ganador", () => {
-    expect(matchWinner(m("final", "Argentina", "Francia", 3, 3, 4, 2))).toBe("Argentina");
+    assert.equal(matchWinner(m("final", "Argentina", "Francia", 3, 3, 4, 2)), "Argentina");
   });
   it("final y tercer puesto asignan 1º a 4º", () => {
     const r = computeEditionResult([], [
@@ -33,16 +34,16 @@ describe("puestos desde partidos", () => {
       m("third", "Croacia", "Marruecos", 2, 1),
       m("final", "Argentina", "Francia", 3, 3, 4, 2),
     ]);
-    expect(r.champion).toBe("Argentina");
-    expect(r.runnerUp).toBe("Francia");
-    expect(r.third).toEqual(["Croacia"]);
-    expect(r.fourth).toEqual(["Marruecos"]);
+    assert.equal(r.champion, "Argentina");
+    assert.equal(r.runnerUp, "Francia");
+    assert.deepEqual(r.third, ["Croacia"]);
+    assert.deepEqual(r.fourth, ["Marruecos"]);
   });
 });
 
 describe("finales oficiales", () => {
   it("no duplica finales de una misma edición", () => {
     const keys = officialFinals.map((f) => `${f.tournamentId}|${f.label}`);
-    expect(new Set(keys).size).toBe(keys.length);
+    assert.equal(new Set(keys).size, keys.length);
   });
 });
