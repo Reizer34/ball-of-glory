@@ -17,5 +17,5 @@
 - [x] Verify keyboard, clearing, multiple selections and saved simulation flow.
 - [x] Apply required package security update and check application health.
 # Partidos
-- [ ] Agregar "Partidos" al menú y revisar las tres páginas (cargar, historial, finales).
-- [ ] Probar cargar partidos con cuenta real y aplicar al palmarés.
+- [x] Agregar "Partidos" al menú y revisar las tres páginas (cargar, historial, finales).
+- [x] Probar cargar partidos con cuenta real y aplicar al palmarés.
