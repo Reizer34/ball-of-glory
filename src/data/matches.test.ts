@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { autoGroups, computeEditionResult, knockoutStagesFor, matchWinner, type Match } from "./matches";
 import { officialFinals } from "./finals";
 
