@@ -13,6 +13,7 @@ export type SetupRow = {
   hosts: string[];
   group_mode: "auto" | "libre";
   groups: GroupDef[];
+  second_groups: GroupDef[];
 };
 
 function readGroups(value: unknown): GroupDef[] {
@@ -33,7 +34,7 @@ export function useMatches() {
     queryFn: async (): Promise<MatchRow[]> => {
       const { data, error } = await supabase
         .from("tournament_matches")
-        .select("id, tournament_id, edition_label, year, stage, group_name, home, away, home_goals, away_goals, home_pens, away_pens, extra_time, played_on")
+        .select("id, tournament_id, edition_label, year, stage, group_name, home, away, home_goals, away_goals, home_pens, away_pens, extra_time, played_on, is_replay")
         .order("year", { ascending: true })
         .order("created_at", { ascending: true });
       if (error) throw error;
@@ -50,10 +51,10 @@ export function useSetups() {
     queryFn: async (): Promise<SetupRow[]> => {
       const { data, error } = await supabase
         .from("tournament_setups")
-        .select("id, tournament_id, edition_label, year, teams, hosts, group_mode, groups")
+        .select("id, tournament_id, edition_label, year, teams, hosts, group_mode, groups, second_groups")
         .order("year", { ascending: true });
       if (error) throw error;
-      return (data ?? []).map((s) => ({ ...s, group_mode: s.group_mode === "libre" ? "libre" : "auto", groups: readGroups(s.groups) }));
+      return (data ?? []).map((s) => ({ ...s, group_mode: s.group_mode === "libre" ? "libre" : "auto", groups: readGroups(s.groups), second_groups: readGroups(s.second_groups) }));
     },
   });
 }
