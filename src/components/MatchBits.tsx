@@ -51,7 +51,7 @@ export function MatchLine({ match, showEdition = true }: { match: MatchView; sho
     <div className="surface-card p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {showEdition && <span className="font-semibold text-primary">{match.tournamentName} {match.label}</span>}
-        <span>{stageLabel(match.stage)}{match.group_name ? ` · Grupo ${match.group_name}` : ""}</span>
+        <span>{stageLabel(match.stage)}{match.group_name ? ` · Grupo ${match.group_name}` : ""}{match.is_replay ? " · Desempate" : ""}</span>
         {match.played_on && <span>· {match.played_on}</span>}
         <Badge variant="outline" className={match.source === "mia" ? "border-accent text-accent" : "border-border"}>
           {match.source === "mia" ? "sim" : "oficial"}

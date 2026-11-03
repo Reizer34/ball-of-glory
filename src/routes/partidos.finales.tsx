@@ -33,7 +33,7 @@ function Finales() {
       <SectionTitle kicker="Partidos" title="Finales" />
       <MatchesNav />
       <p className="-mt-2 mb-4 max-w-3xl text-sm text-muted-foreground">
-        Finales oficiales a partido único y las finales que cargues en tus torneos (marcadas «sim»). Las ediciones jugadas por liguilla o ida y vuelta no tienen una final única.
+        Las finales que cargues en tus torneos desde «Cargar partidos». Las ediciones jugadas por liguilla o ida y vuelta no tienen una final única.
       </p>
       <div className="mb-6 flex flex-wrap gap-2">
         {[{ id: "todos", shortName: "Todas" }, ...nationalTournaments].map((t) => (
@@ -44,6 +44,7 @@ function Finales() {
         ))}
       </div>
       <h2 className="mb-3 text-2xl">{finals.length} finales</h2>
+      {!user && <p className="mb-4 text-sm text-muted-foreground">Entrá a tu cuenta para ver las finales que cargaste.</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {finals.map((m) => <MatchLine key={m.key} match={m} />)}
       </div>

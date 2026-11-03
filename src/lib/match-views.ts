@@ -6,8 +6,8 @@ import type { MatchRow } from "./matches";
 
 const shortName = (id: string) => nationalTournaments.find((t) => t.id === id)?.shortName ?? id;
 
-/** Une los partidos privados del usuario con las finales oficiales, con nombres unificados. */
-export function buildMatchViews(mine: MatchRow[] | undefined, includeOfficial = true): MatchView[] {
+/** Partidos cargados por el usuario con nombres unificados. Las finales oficiales solo se suman si se piden explícitamente. */
+export function buildMatchViews(mine: MatchRow[] | undefined, includeOfficial = false): MatchView[] {
   const official: MatchView[] = includeOfficial
     ? officialFinals.map((f) => ({
         ...f,

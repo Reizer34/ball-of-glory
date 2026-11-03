@@ -53,7 +53,7 @@ function Historial() {
       <SectionTitle kicker="Partidos" title="Historial y enfrentamientos" />
       <MatchesNav />
       {!user && (
-        <p className="mb-4 text-sm text-muted-foreground">Entrá a tu cuenta para ver también los partidos que cargaste. Ahora se muestran solo las finales oficiales.</p>
+        <p className="mb-4 text-sm text-muted-foreground">Entrá a tu cuenta para ver los partidos que cargaste.</p>
       )}
       <div className="surface-card mb-6 grid gap-4 p-4 sm:grid-cols-3">
         <div>

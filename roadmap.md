@@ -19,3 +19,7 @@
 # Partidos
 - [x] Agregar "Partidos" al menú y revisar las tres páginas (cargar, historial, finales).
 - [x] Probar cargar partidos con cuenta real y aplicar al palmarés.
+- [x] Quitar las finales oficiales de Partidos (el usuario carga todos los partidos).
+- [x] Repechaje / desempate para torneos antiguos.
+- [x] Eliminatorias con lista de clasificados en vez de escribir países.
+- [x] Segunda fase de grupos opcional.
