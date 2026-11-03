@@ -115,7 +115,7 @@ export function groupQualifiers(groups: GroupDef[], matches: Match[], stage: Sta
   const maxSize = Math.max(0, ...rows.map((r) => r.length));
   const out: string[] = [];
   for (let pos = 0; pos < maxSize; pos++) {
-    const tier = rows.flatMap((r) => (r[pos] ? [r[pos]] : [])).sort(compareStats);
+    const tier = rows.flatMap((r): TeamStats[] => { const row = r[pos]; return row ? [row] : []; }).sort(compareStats);
     out.push(...tier.map((r) => canonicalTeam(r.team)));
   }
   return out.slice(0, count);
