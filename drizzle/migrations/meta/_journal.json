@@ -15,6 +15,13 @@
       "when": 1793554700030,
       "tag": "0001_create_tournament_matches",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793666610612,
+      "tag": "0002_match_replays_second_groups",
+      "breakpoints": true
     }
   ]
 }

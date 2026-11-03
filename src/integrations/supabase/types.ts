@@ -78,6 +78,7 @@ export type Database = {
           home_goals: number
           home_pens: number | null
           id: string
+          is_replay: boolean
           played_on: string | null
           stage: string
           tournament_id: string
@@ -97,6 +98,7 @@ export type Database = {
           home_goals?: number
           home_pens?: number | null
           id?: string
+          is_replay?: boolean
           played_on?: string | null
           stage: string
           tournament_id: string
@@ -116,6 +118,7 @@ export type Database = {
           home_goals?: number
           home_pens?: number | null
           id?: string
+          is_replay?: boolean
           played_on?: string | null
           stage?: string
           tournament_id?: string
@@ -133,6 +136,7 @@ export type Database = {
           groups: Json
           hosts: string[]
           id: string
+          second_groups: Json
           teams: number
           tournament_id: string
           updated_at: string
@@ -146,6 +150,7 @@ export type Database = {
           groups?: Json
           hosts?: string[]
           id?: string
+          second_groups?: Json
           teams?: number
           tournament_id: string
           updated_at?: string
@@ -159,6 +164,7 @@ export type Database = {
           groups?: Json
           hosts?: string[]
           id?: string
+          second_groups?: Json
           teams?: number
           tournament_id?: string
           updated_at?: string
