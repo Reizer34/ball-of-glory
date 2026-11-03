@@ -1,17 +1,22 @@
 import { canonicalTeam } from "./compute";
 import type { Placement } from "./placements";
 
-export type Stage = "group" | "r32" | "r16" | "qf" | "sf" | "third" | "final";
+export type Stage = "group" | "group2" | "r32" | "r16" | "qf" | "sf" | "third" | "final";
 
 export const STAGES: { id: Stage; label: string; depth: number }[] = [
   { id: "group", label: "Fase de grupos", depth: 0 },
-  { id: "r32", label: "Dieciseisavos de final", depth: 1 },
-  { id: "r16", label: "Octavos de final", depth: 2 },
-  { id: "qf", label: "Cuartos de final", depth: 3 },
-  { id: "sf", label: "Semifinales", depth: 4 },
-  { id: "third", label: "Tercer puesto", depth: 4 },
-  { id: "final", label: "Final", depth: 5 },
+  { id: "group2", label: "Segunda fase de grupos", depth: 1 },
+  { id: "r32", label: "Dieciseisavos de final", depth: 2 },
+  { id: "r16", label: "Octavos de final", depth: 3 },
+  { id: "qf", label: "Cuartos de final", depth: 4 },
+  { id: "sf", label: "Semifinales", depth: 5 },
+  { id: "third", label: "Tercer puesto", depth: 5 },
+  { id: "final", label: "Final", depth: 6 },
 ];
+
+export const isGroupStage = (stage: string) => stage === "group" || stage === "group2";
+/** Cantidad de selecciones que juegan cada ronda eliminatoria. */
+const ROUND_SIZE: Partial<Record<Stage, number>> = { r32: 32, r16: 16, qf: 8, sf: 4 };
 
 export const stageLabel = (stage: string) => STAGES.find((s) => s.id === stage)?.label ?? stage;
 const depthOf = (stage: Stage) => STAGES.find((s) => s.id === stage)?.depth ?? 0;
@@ -28,6 +33,8 @@ export type Match = {
   away_pens: number | null;
   extra_time: boolean;
   played_on?: string | null;
+  /** Partido de desempate (repechaje) que vuelve a jugar un cruce empatado de la misma ronda. */
+  is_replay?: boolean | undefined;
 };
 
 export type GroupDef = { name: string; teams: string[] };
@@ -90,16 +97,51 @@ export function teamStats(matches: Match[], team: string): TeamStats {
 export const compareStats = (a: TeamStats, b: TeamStats) =>
   b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team, "es");
 
-/** Tabla de un grupo: conserva el orden que eligió el usuario (posición = orden del grupo). */
-export function groupTable(group: GroupDef, matches: Match[]): TeamStats[] {
-  const groupMatches = matches.filter((m) => m.stage === "group" && m.group_name === group.name);
+/** Tabla de un grupo: conserva el orden que eligió el usuario (posición = orden del grupo). Los desempates no suman puntos. */
+export function groupTable(group: GroupDef, matches: Match[], stage: Stage = "group"): TeamStats[] {
+  const groupMatches = matches.filter((m) => m.stage === stage && m.group_name === group.name && !m.is_replay);
   return group.teams.filter(Boolean).map((team) => teamStats(groupMatches, team));
 }
 
 /** Orden sugerido por puntos, diferencia y goles a favor. */
-export function sortGroupByStats(group: GroupDef, matches: Match[]): GroupDef {
-  const table = groupTable(group, matches).sort(compareStats);
+export function sortGroupByStats(group: GroupDef, matches: Match[], stage: Stage = "group"): GroupDef {
+  const table = groupTable(group, matches, stage).sort(compareStats);
   return { ...group, teams: table.map((r) => r.team) };
+}
+
+/** Selecciones de los grupos ordenadas por posición (todos los 1º, luego los 2º...), dentro de cada posición por puntos. */
+export function groupQualifiers(groups: GroupDef[], matches: Match[], stage: Stage, count: number): string[] {
+  const rows = groups.map((g) => g.teams.filter(Boolean).map((team) => teamStats(matches.filter((m) => m.stage === stage && !m.is_replay), team)));
+  const maxSize = Math.max(0, ...rows.map((r) => r.length));
+  const out: string[] = [];
+  for (let pos = 0; pos < maxSize; pos++) {
+    const tier = rows.flatMap((r) => (r[pos] ? [r[pos]] : [])).sort(compareStats);
+    out.push(...tier.map((r) => canonicalTeam(r.team)));
+  }
+  return out.slice(0, count);
+}
+
+/**
+ * Selecciones disponibles para un partido de la ronda dada: ganadores de la ronda anterior,
+ * perdedores de semifinal para el tercer puesto o los clasificados de los grupos.
+ */
+export function knockoutCandidates(stage: Stage, stages: Stage[], groups: GroupDef[], secondGroups: GroupDef[], matches: Match[]): string[] {
+  const winnersOf = (s: Stage) => decided(matches.filter((m) => m.stage === s)).map((m) => matchWinner(m)).filter((t): t is string => !!t).map((t) => canonicalTeam(t));
+  if (stage === "third") return decided(matches.filter((m) => m.stage === "sf")).map((m) => matchLoser(m)).filter((t): t is string => !!t).map((t) => canonicalTeam(t));
+  const order = stages.filter((s) => s !== "third");
+  const prev = order[order.indexOf(stage) - 1];
+  const size = stage === "final" ? 2 : ROUND_SIZE[stage] ?? 0;
+  if (!prev) return [];
+  if (prev === "group2") return groupQualifiers(secondGroups, matches, "group2", size || 99);
+  if (prev === "group") return groupQualifiers(groups, matches, "group", size || 99);
+  return winnersOf(prev);
+}
+
+/** Un cruce con desempate cuenta solo por su desempate; el partido empatado original se ignora para definir ganadores. */
+function decided(list: Match[]): Match[] {
+  const pair = (m: Match) => [canonicalTeam(m.home), canonicalTeam(m.away)].sort().join("|");
+  const replayed = new Set(list.filter((m) => m.is_replay).map(pair));
+  return list.filter((m) => m.is_replay || !replayed.has(pair(m)));
 }
 
 export type EditionResult = {
@@ -118,18 +160,22 @@ export type EditionResult = {
  * y luego cada ronda eliminatoria. Dentro de la misma ronda se ordena por puntos, diferencia
  * y goles; en la fase de grupos manda la posición que el usuario marcó en su grupo.
  */
-export function computeEditionResult(groups: GroupDef[], matches: Match[]): EditionResult {
+export function computeEditionResult(groups: GroupDef[], matches: Match[], secondGroups: GroupDef[] = []): EditionResult {
   const warnings: string[] = [];
   const c = canonicalTeam;
-  const teams = new Map<string, { depth: number; groupPos: number }>();
+  const teams = new Map<string, { depth: number; groupPos: number; group2Pos: number }>();
   const touch = (team: string) => {
     const key = c(team);
     if (!key) return undefined;
     let t = teams.get(key);
-    if (!t) { t = { depth: 0, groupPos: 99 }; teams.set(key, t); }
+    if (!t) { t = { depth: 0, groupPos: 99, group2Pos: 99 }; teams.set(key, t); }
     return t;
   };
   for (const g of groups) g.teams.forEach((team, i) => { const t = team && touch(team); if (t) t.groupPos = Math.min(t.groupPos, i); });
+  for (const g of secondGroups) g.teams.forEach((team, i) => {
+    const t = team && touch(team);
+    if (t) { t.group2Pos = Math.min(t.group2Pos, i); t.depth = Math.max(t.depth, depthOf("group2")); }
+  });
   for (const m of matches) {
     for (const team of [m.home, m.away]) {
       const t = touch(team);
@@ -138,7 +184,7 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[]): Edit
   }
 
   const assigned = new Map<string, number>();
-  const final = matches.find((m) => m.stage === "final");
+  const final = decided(matches.filter((m) => m.stage === "final")).find((m) => m.is_replay) ?? decided(matches.filter((m) => m.stage === "final"))[0];
   let champion: string | null = null;
   let runnerUp: string | null = null;
   if (final) {
@@ -149,14 +195,14 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[]): Edit
 
   const third: string[] = [];
   const fourth: string[] = [];
-  const thirdMatch = matches.find((m) => m.stage === "third");
+  const thirdMatch = decided(matches.filter((m) => m.stage === "third"))[0];
   if (thirdMatch) {
     const w = matchWinner(thirdMatch);
     const l = matchLoser(thirdMatch);
     if (w && l) { third.push(c(w)); fourth.push(c(l)); assigned.set(c(w), 3); assigned.set(c(l), 4); }
     else warnings.push("El partido por el tercer puesto está empatado: cargá los penales.");
   } else {
-    for (const m of matches.filter((x) => x.stage === "sf")) {
+    for (const m of decided(matches.filter((x) => x.stage === "sf"))) {
       const l = matchLoser(m);
       if (l && !assigned.has(c(l))) { third.push(c(l)); assigned.set(c(l), 3); }
     }
@@ -167,6 +213,7 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[]): Edit
   rest.sort(([a, ta], [b, tb]) => {
     if (ta.depth !== tb.depth) return tb.depth - ta.depth;
     if (ta.depth === 0 && ta.groupPos !== tb.groupPos) return ta.groupPos - tb.groupPos;
+    if (ta.depth === depthOf("group2") && ta.group2Pos !== tb.group2Pos) return ta.group2Pos - tb.group2Pos;
     return compareStats(teamStats(all, a), teamStats(all, b));
   });
   let next = assigned.size + 1;
@@ -174,8 +221,8 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[]): Edit
   for (const [team] of rest) ranking.push({ team, place: next++ });
   ranking.sort((a, b) => a.place - b.place);
 
-  for (const m of matches) {
-    if (m.stage !== "group" && m.stage !== "final" && m.stage !== "third" && !matchWinner(m)) {
+  for (const m of decided(matches)) {
+    if (!isGroupStage(m.stage) && m.stage !== "final" && m.stage !== "third" && !matchWinner(m)) {
       warnings.push(`${m.home} vs ${m.away} (${stageLabel(m.stage)}) está empatado sin penales.`);
     }
   }
@@ -183,8 +230,9 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[]): Edit
   return { champion, runnerUp, third, fourth, placements: ranking.filter((p) => p.place >= 5), ranking, warnings };
 }
 
-export function formatScore(m: Pick<Match, "home_goals" | "away_goals" | "home_pens" | "away_pens" | "extra_time">): string {
+export function formatScore(m: Pick<Match, "home_goals" | "away_goals" | "home_pens" | "away_pens" | "extra_time" | "is_replay">): string {
   let s = `${m.home_goals}-${m.away_goals}`;
+  if (m.is_replay) s += " (desempate)";
   if (m.extra_time) s += " (t.s.)";
   if (m.home_pens != null && m.away_pens != null) s += ` (${m.home_pens}-${m.away_pens} pen.)`;
   return s;
