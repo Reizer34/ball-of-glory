@@ -81,7 +81,7 @@ export function useSaveMatch() {
     mutationFn: async (input: Omit<MatchRow, "id"> & { id?: string | undefined }) => {
       if (!user) throw new Error("Necesitás iniciar sesión");
       const { id, ...rest } = input;
-      const payload = { ...rest, played_on: rest.played_on || null, user_id: user.id };
+      const payload = { ...rest, played_on: rest.played_on || null, is_replay: !!rest.is_replay, user_id: user.id };
       const { error } = id
         ? await supabase.from("tournament_matches").update(payload).eq("id", id)
         : await supabase.from("tournament_matches").insert(payload);
