@@ -18,3 +18,4 @@
 - Initial auth reads cannot override newer auth events or update an unmounted provider, preventing stale session flicker without suppressing genuine sign-out.
 - Simulation drafts use validated, account-scoped browser storage and restore only after authentication; form values and edit identity recover together after reloads without crossing accounts.
 - Team names pass through canonicalTeam, which maps successors, accents and catalog aliases to the official data spelling, so simulations and official results share one table row.
+- Match views list only the user's own matches (official finals are no longer merged in); replays are a flag on a match of the same round so the replayed result decides the tie, and an optional second group stage is stored beside the first one in the setup.
