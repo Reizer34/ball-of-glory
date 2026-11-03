@@ -63,3 +63,40 @@ describe("selecciones de una edición", () => {
     assert.deepEqual(r.leftover, ["Uruguay"]);
   });
 });
+
+describe("eliminatorias, desempates y segunda fase", () => {
+  it("octavos ofrece primero los 1º y luego los 2º de cada grupo", async () => {
+    const { knockoutCandidates } = await import("./matches");
+    const groups = Array.from({ length: 8 }, (_, i) => ({ name: String.fromCharCode(65 + i), teams: [`P${i}`, `S${i}`, `T${i}`, `C${i}`] }));
+    const c = knockoutCandidates("r16", ["group", "r16", "qf", "sf", "third", "final"], groups, [], []);
+    assert.equal(c.length, 16);
+    assert.ok(c.slice(0, 8).every((t) => t.startsWith("P")));
+    assert.ok(c.slice(8).every((t) => t.startsWith("S")));
+  });
+  it("la final ofrece a los ganadores de semifinales y el tercer puesto a los perdedores", async () => {
+    const { knockoutCandidates } = await import("./matches");
+    const sfs = [m("sf", "Argentina", "Croacia", 3, 0), m("sf", "Francia", "Marruecos", 2, 0)];
+    const stages = ["group", "sf", "third", "final"] as Match["stage"][];
+    assert.deepEqual(knockoutCandidates("final", stages, [], [], sfs), ["Argentina", "Francia"]);
+    assert.deepEqual(knockoutCandidates("third", stages, [], [], sfs), ["Croacia", "Marruecos"]);
+  });
+  it("el desempate define al ganador de un cruce empatado", async () => {
+    const { knockoutCandidates } = await import("./matches");
+    const qf = [m("qf", "Italia", "España", 1, 1), { ...m("qf", "Italia", "España", 1, 0), is_replay: true }];
+    assert.deepEqual(knockoutCandidates("sf", ["group", "qf", "sf", "third", "final"], [], [], qf), ["Italia"]);
+    const r = computeEditionResult([], [m("final", "Italia", "Yugoslavia", 1, 1), { ...m("final", "Italia", "Yugoslavia", 2, 0), is_replay: true }]);
+    assert.equal(r.champion, "Italia");
+    assert.equal(r.warnings.length, 0);
+  });
+  it("quien jugó la segunda fase de grupos queda por encima de quien quedó en la primera", () => {
+    const r = computeEditionResult(
+      [{ name: "A", teams: ["Polonia", "Haití"] }],
+      [m("final", "Alemania", "Países Bajos", 2, 1), m("group", "Polonia", "Haití", 7, 0, null, null, "A")],
+      [{ name: "1", teams: ["Polonia", "Suecia"] }],
+    );
+    const pos = (t: string) => r.ranking.find((p) => p.team === t)?.place;
+    assert.equal(pos("Polonia"), 3);
+    assert.equal(pos("Suecia"), 4);
+    assert.equal(pos("Haití"), 5);
+  });
+});
