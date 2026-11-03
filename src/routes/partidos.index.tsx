@@ -11,7 +11,10 @@ import {
   computeEditionResult,
   editionParticipants,
   fillGroups,
+  groupQualifiers,
   groupTable,
+  isGroupStage,
+  knockoutCandidates,
   knockoutStagesFor,
   sortGroupByStats,
   stageLabel,
@@ -48,7 +51,8 @@ export const Route = createFileRoute("/partidos/")({
 const NEW = "__nueva__";
 const selectCls = "mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm";
 
-type Setup = { teams: number; hosts: string; mode: "auto" | "libre"; groups: GroupDef[] };
+type Setup = { teams: number; hosts: string; mode: "auto" | "libre"; groups: GroupDef[]; second: GroupDef[] };
+const OTHER = "__otra__";
 type MatchForm = {
   id?: string | undefined;
   stage: Stage;
@@ -61,9 +65,10 @@ type MatchForm = {
   away_pens: string;
   extra_time: boolean;
   played_on: string;
+  is_replay: boolean;
 };
 const emptyMatch = (stage: Stage = "group", group = ""): MatchForm => ({
-  stage, group_name: group, home: "", away: "", home_goals: 0, away_goals: 0, home_pens: "", away_pens: "", extra_time: false, played_on: "",
+  stage, group_name: group, home: "", away: "", home_goals: 0, away_goals: 0, home_pens: "", away_pens: "", extra_time: false, played_on: "", is_replay: false,
 });
 
 function Partidos() {
@@ -79,10 +84,11 @@ function Partidos() {
   const [tournamentId, setTournamentId] = useState(nationalTournaments[0]?.id ?? "mundial");
   const [choice, setChoice] = useState(NEW);
   const [newYear, setNewYear] = useState(2030);
-  const [setup, setSetup] = useState<Setup>({ teams: 48, hosts: "", mode: "auto", groups: autoGroups(48) });
+  const [setup, setSetup] = useState<Setup>({ teams: 48, hosts: "", mode: "auto", groups: autoGroups(48), second: [] });
   const [dirty, setDirty] = useState(false);
   const [form, setForm] = useState<MatchForm>(emptyMatch());
-  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>({});
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [freeTeam, setFreeTeam] = useState<{ home: boolean; away: boolean }>({ home: false, away: false });
 
   const tournament = nationalTournaments.find((t) => t.id === tournamentId) ?? nationalTournaments[0];
   const official = tournament?.editions.find((e) => e.label === choice);
@@ -106,11 +112,11 @@ function Partidos() {
   useEffect(() => {
     if (!setupsReady) return;
     if (savedSetup) {
-      setSetup({ teams: savedSetup.teams, hosts: savedSetup.hosts.join(", "), mode: savedSetup.group_mode, groups: savedSetup.groups });
+      setSetup({ teams: savedSetup.teams, hosts: savedSetup.hosts.join(", "), mode: savedSetup.group_mode, groups: savedSetup.groups, second: savedSetup.second_groups });
     } else {
       const teams = sim?.teams || official?.teams || 16;
       const hosts = sim?.hosts.length ? sim.hosts : official?.hosts ?? [];
-      setSetup({ teams, hosts: hosts.join(", "), mode: "auto", groups: autoGroups(teams) });
+      setSetup({ teams, hosts: hosts.join(", "), mode: "auto", groups: autoGroups(teams), second: [] });
     }
     setDirty(false);
     setForm(emptyMatch());
@@ -122,8 +128,9 @@ function Partidos() {
     () => (matches ?? []).filter((m) => m.tournament_id === tournamentId && m.edition_label === label),
     [matches, tournamentId, label],
   );
-  const result = useMemo(() => computeEditionResult(setup.groups, editionMatches), [setup.groups, editionMatches]);
-  const stages: Stage[] = setup.mode === "auto" ? ["group", ...knockoutStagesFor(setup.teams)] : STAGES.map((s) => s.id);
+  const result = useMemo(() => computeEditionResult(setup.groups, editionMatches, setup.second), [setup.groups, setup.second, editionMatches]);
+  const autoStages: Stage[] = setup.second.length ? ["group", "group2", "sf", "third", "final"] : ["group", ...knockoutStagesFor(setup.teams)];
+  const stages: Stage[] = setup.mode === "auto" ? autoStages : STAGES.map((s) => s.id).filter((s) => s !== "group2" || setup.second.length > 0);
 
   if (loading) return <p className="text-muted-foreground">Cargando...</p>;
   if (!user) {
@@ -140,14 +147,16 @@ function Partidos() {
   }
 
   const updateSetup = (next: Partial<Setup>) => { setSetup((s) => ({ ...s, ...next })); setDirty(true); };
-  const updateGroup = (index: number, group: GroupDef) => updateSetup({ groups: setup.groups.map((g, i) => (i === index ? group : g)) });
-  const moveTeam = (gi: number, from: number, to: number) => {
-    const g = setup.groups[gi];
+  const groupsOf = (stage: Stage) => (stage === "group2" ? setup.second : setup.groups);
+  const setGroupsOf = (stage: Stage, list: GroupDef[]) => updateSetup(stage === "group2" ? { second: list } : { groups: list });
+  const updateGroup = (stage: Stage, index: number, group: GroupDef) => setGroupsOf(stage, groupsOf(stage).map((g, i) => (i === index ? group : g)));
+  const moveTeam = (stage: Stage, gi: number, from: number, to: number) => {
+    const g = groupsOf(stage)[gi];
     if (!g || to < 0 || to >= g.teams.length) return;
     const teams = [...g.teams];
     const [t] = teams.splice(from, 1);
     teams.splice(to, 0, t ?? "");
-    updateGroup(gi, { ...g, teams });
+    updateGroup(stage, gi, { ...g, teams });
   };
 
   async function persistSetup() {
@@ -159,6 +168,7 @@ function Partidos() {
       hosts: setup.hosts.split(",").map((s) => s.trim()).filter(Boolean),
       group_mode: setup.mode,
       groups: setup.groups.map((g) => ({ ...g, teams: g.teams.map((t) => (t ? canonicalTeam(t) : "")) })),
+      second_groups: setup.second.map((g) => ({ ...g, teams: g.teams.map((t) => (t ? canonicalTeam(t) : "")) })),
     });
     setDirty(false);
   }
@@ -175,15 +185,15 @@ function Partidos() {
       const away = canonicalTeam(form.away);
       if (!home || !away) throw new Error("Elegí las dos selecciones.");
       if (home === away) throw new Error("Una selección no puede jugar contra sí misma.");
-      if (form.stage === "group" && !form.group_name) throw new Error("Elegí el grupo del partido.");
+      const inGroup = isGroupStage(form.stage);
+      if (inGroup && !form.group_name) throw new Error("Elegí el grupo del partido.");
       const hp = form.home_pens === "" ? null : Number(form.home_pens);
       const ap = form.away_pens === "" ? null : Number(form.away_pens);
       if ((hp == null) !== (ap == null)) throw new Error("Cargá los penales de las dos selecciones.");
-      if (form.stage !== "group" && form.home_goals === form.away_goals && (hp == null || hp === ap)) {
-        throw new Error("En eliminatorias, un empate necesita penales con un ganador.");
-      }
-      if (["final", "third"].includes(form.stage) && editionMatches.some((m) => m.stage === form.stage && m.id !== form.id)) {
-        throw new Error(`Ya cargaste el partido de ${stageLabel(form.stage).toLowerCase()}. Editalo en la lista.`);
+      const undecided = form.home_goals === form.away_goals && (hp == null || hp === ap);
+      if (!inGroup && form.is_replay && undecided) throw new Error("El desempate necesita un ganador (goles o penales).");
+      if (["final", "third"].includes(form.stage) && editionMatches.some((m) => m.stage === form.stage && !!m.is_replay === form.is_replay && m.id !== form.id)) {
+        throw new Error(`Ya cargaste el partido de ${stageLabel(form.stage).toLowerCase()}${form.is_replay ? " (desempate)" : ""}. Editalo en la lista.`);
       }
       if (!savedSetup || dirty) await persistSetup();
       await saveMatch.mutateAsync({
@@ -192,18 +202,21 @@ function Partidos() {
         edition_label: label,
         year,
         stage: form.stage,
-        group_name: form.stage === "group" ? form.group_name : null,
+        group_name: inGroup ? form.group_name : null,
         home,
         away,
         home_goals: Number(form.home_goals) || 0,
         away_goals: Number(form.away_goals) || 0,
-        home_pens: form.stage === "group" || form.home_goals !== form.away_goals ? null : hp,
-        away_pens: form.stage === "group" || form.home_goals !== form.away_goals ? null : ap,
-        extra_time: form.stage !== "group" && form.extra_time,
+        home_pens: inGroup || form.home_goals !== form.away_goals ? null : hp,
+        away_pens: inGroup || form.home_goals !== form.away_goals ? null : ap,
+        extra_time: !inGroup && form.extra_time,
         played_on: form.played_on || null,
+        is_replay: form.is_replay,
       });
-      toast.success(form.id ? "Partido actualizado" : "Partido agregado");
+      if (!inGroup && undecided) toast.info("Empate sin ganador: cargá el desempate y marcá «Repechaje / desempate».");
+      else toast.success(form.id ? "Partido actualizado" : "Partido agregado");
       setForm(emptyMatch(form.stage, form.group_name));
+      setFreeTeam({ home: false, away: false });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo guardar");
     }
@@ -214,8 +227,9 @@ function Partidos() {
       id: m.id, stage: m.stage, group_name: m.group_name ?? "", home: m.home, away: m.away,
       home_goals: m.home_goals, away_goals: m.away_goals,
       home_pens: m.home_pens == null ? "" : String(m.home_pens), away_pens: m.away_pens == null ? "" : String(m.away_pens),
-      extra_time: m.extra_time, played_on: m.played_on ?? "",
+      extra_time: m.extra_time, played_on: m.played_on ?? "", is_replay: !!m.is_replay,
     });
+    setFreeTeam({ home: false, away: false });
     document.getElementById("match-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -245,20 +259,113 @@ function Partidos() {
     }
   }
 
-  const groupTeams = setup.groups.find((g) => g.name === form.group_name)?.teams.filter(Boolean) ?? [];
+  const groupTeams = groupsOf(form.stage).find((g) => g.name === form.group_name)?.teams.filter(Boolean) ?? [];
+  // En eliminatorias se ofrecen los clasificados: ganadores de la ronda anterior o los mejores de los grupos.
+  const roundCandidates = isGroupStage(form.stage) ? groupTeams : knockoutCandidates(form.stage, stages, setup.groups, setup.second, editionMatches);
+  const busy = new Set(
+    editionMatches
+      .filter((m) => m.stage === form.stage && m.id !== form.id && !isGroupStage(form.stage) && !form.is_replay && !m.is_replay)
+      .flatMap((m) => [canonicalTeam(m.home), canonicalTeam(m.away)]),
+  );
   const teamField = (side: "home" | "away") => {
     const id = `match-${side}`;
-    if (form.stage === "group" && groupTeams.length >= 2) {
+    const other = side === "home" ? form.away : form.home;
+    const options = roundCandidates.filter((t) => !busy.has(canonicalTeam(t)) && canonicalTeam(t) !== canonicalTeam(other));
+    const current = form[side];
+    const showSelect = !freeTeam[side] && (options.length > 0 || (!!current && roundCandidates.includes(current))) && (isGroupStage(form.stage) ? groupTeams.length >= 2 : true);
+    if (showSelect) {
+      const list = current && !options.includes(current) ? [current, ...options] : options;
       return (
-        <select id={id} value={form[side]} onChange={(e) => setForm({ ...form, [side]: e.target.value })} className={selectCls}>
+        <select id={id} value={current} className={selectCls} onChange={(e) => {
+          if (e.target.value === OTHER) { setFreeTeam((f) => ({ ...f, [side]: true })); setForm({ ...form, [side]: "" }); return; }
+          setForm({ ...form, [side]: e.target.value });
+        }}>
           <option value="">Elegir…</option>
-          {groupTeams.map((t) => <option key={t} value={t}>{t}</option>)}
+          {list.map((t) => <option key={t} value={t}>{t}</option>)}
+          <option value={OTHER}>Otra selección…</option>
         </select>
       );
     }
-    return <CountrySelect id={id} value={form[side]} onChange={(v) => setForm({ ...form, [side]: v })} />;
+    return (
+      <div>
+        <CountrySelect id={id} value={current} onChange={(v) => setForm({ ...form, [side]: v })} />
+        {freeTeam[side] && roundCandidates.length > 0 && (
+          <button type="button" className="mt-1 text-xs text-primary underline" onClick={() => setFreeTeam((f) => ({ ...f, [side]: false }))}>Ver clasificados</button>
+        )}
+      </div>
+    );
   };
   const views = buildMatchViews(editionMatches, false);
+
+  function renderGroups(stage: Stage) {
+    const list = groupsOf(stage);
+    const editable = stage === "group2" || setup.mode === "libre";
+    return (
+      <div className="grid gap-4 md:grid-cols-2">
+        {list.map((g, gi) => {
+          const table = groupTable(g, editionMatches, stage);
+          const key = `${stage}-${gi}`;
+          return (
+            <div key={key} className="surface-card min-w-0 p-4">
+              <div className="mb-2 flex items-center gap-2">
+                {editable ? (
+                  <Input aria-label="Nombre del grupo" value={g.name} className="h-8 w-24" onChange={(e) => updateGroup(stage, gi, { ...g, name: e.target.value })} />
+                ) : (
+                  <h3 className="text-xl">Grupo {g.name}</h3>
+                )}
+                <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => updateGroup(stage, gi, sortGroupByStats(g, editionMatches, stage))}>
+                  Ordenar por puntos
+                </Button>
+                {editable && (
+                  <Button type="button" size="icon" variant="ghost" aria-label={`Quitar grupo ${g.name}`} onClick={() => setGroupsOf(stage, list.filter((_, i) => i !== gi))}><Trash2 /></Button>
+                )}
+              </div>
+              {table.length > 0 && (
+                <div className="mb-3 overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="text-muted-foreground">
+                      <tr><th className="py-1 text-left">Pos</th><th className="text-left">Selección</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr>
+                    </thead>
+                    <tbody>
+                      {table.map((r, i) => (
+                        <tr key={r.team} className="border-t border-border/60 text-center">
+                          <td className="py-1 text-left font-semibold">{i + 1}º</td>
+                          <td className="text-left"><span className="mr-1"><CountryFlag country={r.team} /></span>{r.team}</td>
+                          <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td><td>{r.gf}</td><td>{r.ga}</td><td>{r.gd}</td>
+                          <td className="font-semibold text-primary">{r.points}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <details open={openGroups[key] ?? g.teams.some((t) => !t)} onToggle={(e) => { const isOpen = e.currentTarget.open; setOpenGroups((o) => (o[key] === isOpen ? o : { ...o, [key]: isOpen })); }}>
+                <summary className="cursor-pointer text-sm text-primary">Selecciones y posiciones</summary>
+                <ol className="mt-2 space-y-2">
+                  {g.teams.map((team, ti) => (
+                    <li key={ti} className="flex min-w-0 items-center gap-1">
+                      <span className="w-6 shrink-0 text-sm font-semibold">{ti + 1}º</span>
+                      <div className="min-w-0 flex-1">
+                        <CountrySelect id={`g-${key}-${ti}`} value={team} onChange={(v) => updateGroup(stage, gi, { ...g, teams: g.teams.map((t, i) => (i === ti ? v : t)) })} />
+                      </div>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Subir posición" disabled={ti === 0} onClick={() => moveTeam(stage, gi, ti, ti - 1)}><ArrowUp /></Button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Bajar posición" disabled={ti === g.teams.length - 1} onClick={() => moveTeam(stage, gi, ti, ti + 1)}><ArrowDown /></Button>
+                      {editable && (
+                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Quitar selección" onClick={() => updateGroup(stage, gi, { ...g, teams: g.teams.filter((_, i) => i !== ti) })}><X /></Button>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                {editable && (
+                  <Button type="button" size="sm" variant="ghost" className="mt-2" onClick={() => updateGroup(stage, gi, { ...g, teams: [...g.teams, ""] })}><Plus /> Agregar selección</Button>
+                )}
+              </details>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   const viewOf = (m: MatchRow) => views.find((v) => v.key === m.id);
 
   return (
@@ -332,7 +439,7 @@ function Partidos() {
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {setup.mode === "auto"
-              ? `${setup.groups.length} grupos para ${setup.teams} selecciones. Rondas: ${["group", ...knockoutStagesFor(setup.teams)].map((s) => stageLabel(s)).join(", ")}.`
+              ? `${setup.groups.length} grupos para ${setup.teams} selecciones. Rondas: ${autoStages.map((s) => stageLabel(s)).join(", ")}.`
               : "Agregá los grupos y selecciones que quieras; en los partidos podés usar cualquier ronda."}
           </p>
         </fieldset>
@@ -381,68 +488,43 @@ function Partidos() {
           </Button>
         </div>
         {setup.groups.length === 0 && <p className="text-sm text-muted-foreground">Sin fase de grupos.</p>}
-        <div className="grid gap-4 md:grid-cols-2">
-          {setup.groups.map((g, gi) => {
-            const table = groupTable(g, editionMatches);
-            return (
-              <div key={gi} className="surface-card min-w-0 p-4">
-                <div className="mb-2 flex items-center gap-2">
-                  {setup.mode === "libre" ? (
-                    <Input aria-label="Nombre del grupo" value={g.name} className="h-8 w-24" onChange={(e) => updateGroup(gi, { ...g, name: e.target.value })} />
-                  ) : (
-                    <h3 className="text-xl">Grupo {g.name}</h3>
-                  )}
-                  <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => updateGroup(gi, sortGroupByStats(g, editionMatches))}>
-                    Ordenar por puntos
-                  </Button>
-                  {setup.mode === "libre" && (
-                    <Button type="button" size="icon" variant="ghost" aria-label={`Quitar grupo ${g.name}`} onClick={() => updateSetup({ groups: setup.groups.filter((_, i) => i !== gi) })}><Trash2 /></Button>
-                  )}
-                </div>
-                {table.length > 0 && (
-                  <div className="mb-3 overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead className="text-muted-foreground">
-                        <tr><th className="py-1 text-left">Pos</th><th className="text-left">Selección</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr>
-                      </thead>
-                      <tbody>
-                        {table.map((r, i) => (
-                          <tr key={r.team} className="border-t border-border/60 text-center">
-                            <td className="py-1 text-left font-semibold">{i + 1}º</td>
-                            <td className="text-left"><span className="mr-1"><CountryFlag country={r.team} /></span>{r.team}</td>
-                            <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td><td>{r.gf}</td><td>{r.ga}</td><td>{r.gd}</td>
-                            <td className="font-semibold text-primary">{r.points}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <details open={openGroups[gi] ?? g.teams.some((t) => !t)} onToggle={(e) => { const isOpen = e.currentTarget.open; setOpenGroups((o) => (o[gi] === isOpen ? o : { ...o, [gi]: isOpen })); }}>
-                  <summary className="cursor-pointer text-sm text-primary">Selecciones y posiciones</summary>
-                  <ol className="mt-2 space-y-2">
-                    {g.teams.map((team, ti) => (
-                      <li key={ti} className="flex min-w-0 items-center gap-1">
-                        <span className="w-6 shrink-0 text-sm font-semibold">{ti + 1}º</span>
-                        <div className="min-w-0 flex-1">
-                          <CountrySelect id={`g-${gi}-${ti}`} value={team} onChange={(v) => updateGroup(gi, { ...g, teams: g.teams.map((t, i) => (i === ti ? v : t)) })} />
-                        </div>
-                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Subir posición" disabled={ti === 0} onClick={() => moveTeam(gi, ti, ti - 1)}><ArrowUp /></Button>
-                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Bajar posición" disabled={ti === g.teams.length - 1} onClick={() => moveTeam(gi, ti, ti + 1)}><ArrowDown /></Button>
-                        {setup.mode === "libre" && (
-                          <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label="Quitar selección" onClick={() => updateGroup(gi, { ...g, teams: g.teams.filter((_, i) => i !== ti) })}><X /></Button>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
-                  {setup.mode === "libre" && (
-                    <Button type="button" size="sm" variant="ghost" className="mt-2" onClick={() => updateGroup(gi, { ...g, teams: [...g.teams, ""] })}><Plus /> Agregar selección</Button>
-                  )}
-                </details>
-              </div>
-            );
-          })}
+        {renderGroups("group")}
+      </section>
+
+      <section className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <h2 className="text-2xl">Segunda fase de grupos</h2>
+          {setup.second.length === 0 ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => updateSetup({ second: [{ name: "1", teams: ["", "", "", ""] }, { name: "2", teams: ["", "", "", ""] }] })}>
+              <Plus /> Agregar segunda fase
+            </Button>
+          ) : (
+            <>
+              <Button type="button" size="sm" variant="outline" onClick={() => updateSetup({ second: [...setup.second, { name: String(setup.second.length + 1), teams: ["", "", "", ""] }] })}>
+                <Plus /> Agregar grupo
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => {
+                const slots = setup.second.reduce((n, g) => n + g.teams.length, 0);
+                const r = fillGroups(setup.second, groupQualifiers(setup.groups, editionMatches, "group", slots));
+                updateSetup({ second: r.groups });
+                toast.success("Segunda fase completada con los mejores de cada grupo. Podés cambiarlos.");
+              }}>
+                Completar con clasificados
+              </Button>
+              <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => updateSetup({ second: [] })}>
+                <Trash2 /> Quitar segunda fase
+              </Button>
+              <Button type="button" size="sm" onClick={() => void onSaveSetup()} disabled={saveSetup.isPending}>
+                Guardar grupos{dirty ? " *" : ""}
+              </Button>
+            </>
+          )}
         </div>
+        <p className="mb-3 max-w-3xl text-xs text-muted-foreground">
+          Para torneos como los Mundiales de 1974, 1978 y 1982, donde los mejores de la primera fase jugaron otra ronda de grupos.
+          {setup.mode === "auto" && setup.second.length > 0 ? " Después siguen semifinales, tercer puesto y final (si no hubo semifinales, cargá directo la final)." : ""}
+        </p>
+        {setup.second.length > 0 && renderGroups("group2")}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
@@ -451,16 +533,16 @@ function Partidos() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="match-stage">Ronda</Label>
-              <select id="match-stage" value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value as Stage })} className={selectCls}>
+              <select id="match-stage" value={form.stage} onChange={(e) => { setForm({ ...form, stage: e.target.value as Stage, group_name: "", home: "", away: "" }); setFreeTeam({ home: false, away: false }); }} className={selectCls}>
                 {stages.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
               </select>
             </div>
-            {form.stage === "group" ? (
+            {isGroupStage(form.stage) ? (
               <div>
                 <Label htmlFor="match-group">Grupo</Label>
                 <select id="match-group" value={form.group_name} onChange={(e) => setForm({ ...form, group_name: e.target.value, home: "", away: "" })} className={selectCls}>
                   <option value="">Elegir…</option>
-                  {setup.groups.map((g) => <option key={g.name} value={g.name}>Grupo {g.name}</option>)}
+                  {groupsOf(form.stage).map((g) => <option key={g.name} value={g.name}>Grupo {g.name}</option>)}
                 </select>
               </div>
             ) : (
@@ -476,7 +558,11 @@ function Partidos() {
             <div className="min-w-0"><Label htmlFor="match-away">Selección 2</Label>{teamField("away")}</div>
             <div><Label htmlFor="match-ag">Goles</Label><Input id="match-ag" type="number" min={0} value={form.away_goals} onChange={(e) => setForm({ ...form, away_goals: Number(e.target.value) })} /></div>
           </div>
-          {form.stage !== "group" && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.is_replay} onChange={(e) => setForm({ ...form, is_replay: e.target.checked })} />
+            Repechaje / desempate (vuelve a jugar un cruce empatado)
+          </label>
+          {!isGroupStage(form.stage) && (
             <div className="space-y-3">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.extra_time} onChange={(e) => setForm({ ...form, extra_time: e.target.checked })} />
@@ -492,7 +578,7 @@ function Partidos() {
           )}
           <div className="flex gap-2">
             <Button type="submit" disabled={saveMatch.isPending}>{form.id ? "Guardar cambios" : "Agregar partido"}</Button>
-            {form.id && <Button type="button" variant="outline" onClick={() => setForm(emptyMatch(form.stage, form.group_name))}>Cancelar</Button>}
+            {form.id && <Button type="button" variant="outline" onClick={() => { setForm(emptyMatch(form.stage, form.group_name)); setFreeTeam({ home: false, away: false }); }}>Cancelar</Button>}
           </div>
         </form>
 
