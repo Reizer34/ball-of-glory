@@ -23,5 +23,5 @@
 - [x] Repechaje / desempate para torneos antiguos.
 - [x] Eliminatorias con lista de clasificados en vez de escribir países.
 - [x] Segunda fase de grupos opcional.
-- [ ] Tocar un partido abre el historial con las dos selecciones elegidas.
-- [ ] Ediciones sin final (liguilla): aplicar al palmarés igual, con el orden del grupo.
+- [x] Tocar un partido abre el historial con las dos selecciones elegidas.
+- [x] Ediciones sin final (liguilla): aplicar al palmarés igual, con el orden del grupo.
