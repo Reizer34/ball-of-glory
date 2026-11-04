@@ -236,7 +236,7 @@ function Partidos() {
   async function applyToPalmares() {
     try {
       const teams = Math.max(setup.teams, result.ranking.length);
-      if (!result.champion) throw new Error("Falta cargar la final con un ganador.");
+      if (!result.champion) throw new Error("Falta un campeón: cargá la final con un ganador o, si no hubo final, ordená la tabla del grupo.");
       validatePlacements(teams, result.ranking);
       if (dirty) await persistSetup();
       const existing = sims?.find((s) => s.tournament_id === tournamentId && s.year === year);
@@ -605,6 +605,7 @@ function Partidos() {
                   Aplicar al palmarés
                 </Button>
                 <p className="mt-2 text-xs text-muted-foreground">
+                  {!editionMatches.some((m) => !isGroupStage(m.stage)) && "Sin final: el campeón, el segundo, el tercero y el cuarto salen del orden de la tabla. "}
                   Guarda estos puestos como tu versión de {tournament?.shortName} {year}. Se ve en el palmarés, el medallero, la tabla histórica y los países cuando activás «Incluir mis simulaciones».
                 </p>
               </>
