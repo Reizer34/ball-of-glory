@@ -9,6 +9,9 @@ import { stageForPlace } from "@/data/placements";
 import { CountryChampionCard } from "@/components/CountryChampionCard";
 import { CountryStageSummary } from "@/components/CountryStageSummary";
 import { Button } from "@/components/ui/button";
+import { useMatches } from "@/lib/matches";
+import { buildMatchViews } from "@/lib/match-views";
+import { CountryMatchRecord } from "@/components/CountryMatchRecord";
 
 export const Route = createFileRoute("/paises/$country")({
   loader: ({ params }) => ({ country: canonicalTeam(decodeURIComponent(params.country)) }),
@@ -40,7 +43,12 @@ function CountryPage() {
   const tournaments = useTournaments(!!user);
   const all = resultsForCountry(tournaments, country);
   const [filter, setFilter] = useState("todos");
-  const played = tournaments.filter((t) => all.some((r) => r.tournamentId === t.id));
+  const { data: matchRows } = useMatches();
+  const allMatches = buildMatchViews(user ? matchRows : []).filter((m) => m.home === country || m.away === country);
+  const played = tournaments.filter(
+    (t) => all.some((r) => r.tournamentId === t.id) || allMatches.some((m) => m.tournamentId === t.id),
+  );
+  const matches = filter === "todos" ? allMatches : allMatches.filter((m) => m.tournamentId === filter);
   const results = filter === "todos" ? all : all.filter((r) => r.tournamentId === filter);
   const preds = predecessorsOf(country);
 
@@ -79,6 +87,8 @@ function CountryPage() {
       )}
 
       <CountryChampionCard country={country} tournaments={tournaments} filter={filter} />
+
+      <CountryMatchRecord matches={matches} country={country} signedIn={!!user} />
 
       {results.length === 0 ? (
         <p className="text-muted-foreground">
