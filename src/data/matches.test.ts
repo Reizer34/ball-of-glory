@@ -100,3 +100,19 @@ describe("eliminatorias, desempates y segunda fase", () => {
     assert.equal(pos("Haití"), 5);
   });
 });
+
+describe("ediciones sin final", () => {
+  it("una liguilla sin final toma el podio del orden de la tabla", () => {
+    const groups = [{ name: "A", teams: ["Uruguay", "Argentina", "Brasil", "Chile"] }];
+    const r = computeEditionResult(groups, [m("group", "Uruguay", "Chile", 4, 0, null, null, "A"), m("group", "Argentina", "Brasil", 1, 1, null, null, "A")]);
+    assert.equal(r.champion, "Uruguay");
+    assert.equal(r.runnerUp, "Argentina");
+    assert.deepEqual(r.third, ["Brasil"]);
+    assert.deepEqual(r.fourth, ["Chile"]);
+  });
+  it("con eliminatorias cargadas pero sin final no inventa un campeón", () => {
+    const groups = [{ name: "A", teams: ["Uruguay", "Argentina", "Brasil", "Chile"] }];
+    const r = computeEditionResult(groups, [m("sf", "Uruguay", "Chile", 2, 0)]);
+    assert.equal(r.champion, null);
+  });
+});
