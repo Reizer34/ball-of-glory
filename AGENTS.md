@@ -19,3 +19,4 @@
 - Simulation drafts use validated, account-scoped browser storage and restore only after authentication; form values and edit identity recover together after reloads without crossing accounts.
 - Team names pass through canonicalTeam, which maps successors, accents and catalog aliases to the official data spelling, so simulations and official results share one table row.
 - Match views list only the user's own matches (official finals are no longer merged in); replays are a flag on a match of the same round so the replayed result decides the tie, and an optional second group stage is stored beside the first one in the setup.
+- Reads of user tables that can exceed 1000 rows (e.g. tournament_matches) must page with .range(); the API silently caps responses at 1000 rows.
