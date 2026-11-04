@@ -32,13 +32,23 @@ export function useMatches() {
     queryKey: ["matches", user?.id ?? "anon"],
     enabled: !!user,
     queryFn: async (): Promise<MatchRow[]> => {
-      const { data, error } = await supabase
-        .from("tournament_matches")
-        .select("id, tournament_id, edition_label, year, stage, group_name, home, away, home_goals, away_goals, home_pens, away_pens, extra_time, played_on, is_replay")
-        .order("year", { ascending: true })
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return (data ?? []).map((m) => ({ ...m, stage: m.stage as Stage }));
+      // El servidor devuelve como máximo 1000 filas por consulta: se leen por páginas hasta traer todas.
+      const PAGE = 1000;
+      const rows: MatchRow[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase
+          .from("tournament_matches")
+          .select("id, tournament_id, edition_label, year, stage, group_name, home, away, home_goals, away_goals, home_pens, away_pens, extra_time, played_on, is_replay")
+          .order("year", { ascending: true })
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, from + PAGE - 1);
+        if (error) throw error;
+        const page = data ?? [];
+        rows.push(...page.map((m) => ({ ...m, stage: m.stage as Stage })));
+        if (page.length < PAGE) break;
+      }
+      return rows;
     },
   });
 }
