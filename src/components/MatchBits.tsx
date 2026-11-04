@@ -48,7 +48,12 @@ function Side({ team, won, align }: { team: string; won: boolean; align: "left" 
 export function MatchLine({ match, showEdition = true }: { match: MatchView; showEdition?: boolean }) {
   const winner = matchWinner(match);
   return (
-    <div className="surface-card p-3">
+    <Link
+      to="/partidos/historial"
+      search={{ a: match.home, b: match.away }}
+      aria-label={`Ver todos los partidos entre ${match.home} y ${match.away}`}
+      className="surface-card block p-3 transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {showEdition && <span className="font-semibold text-primary">{match.tournamentName} {match.label}</span>}
         <span>{stageLabel(match.stage)}{match.group_name ? ` · Grupo ${match.group_name}` : ""}{match.is_replay ? " · Desempate" : ""}</span>
@@ -70,6 +75,6 @@ export function MatchLine({ match, showEdition = true }: { match: MatchView; sho
           {match.note ? ` ${match.note}` : ""}
         </p>
       )}
-    </div>
+    </Link>
   );
 }

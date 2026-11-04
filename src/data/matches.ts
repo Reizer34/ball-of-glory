@@ -221,6 +221,15 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
   for (const [team] of rest) ranking.push({ team, place: next++ });
   ranking.sort((a, b) => a.place - b.place);
 
+  // Ediciones sin final ni eliminatorias (liguilla): el podio sale del orden de la tabla.
+  const hasKnockout = matches.some((m) => !isGroupStage(m.stage));
+  if (!final && !hasKnockout && ranking.length >= 2) {
+    champion = ranking[0]?.team ?? null;
+    runnerUp = ranking[1]?.team ?? null;
+    if (ranking[2]) third.push(ranking[2].team);
+    if (ranking[3]) fourth.push(ranking[3].team);
+  }
+
   for (const m of decided(matches)) {
     if (!isGroupStage(m.stage) && m.stage !== "final" && m.stage !== "third" && !matchWinner(m)) {
       warnings.push(`${m.home} vs ${m.away} (${stageLabel(m.stage)}) está empatado sin penales.`);

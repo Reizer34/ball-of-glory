@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
 import { canonicalTeam } from "@/data/compute";
 import { useAuth } from "@/lib/auth";
@@ -21,6 +21,10 @@ export const Route = createFileRoute("/partidos/historial")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { a?: string; b?: string } => ({
+    ...(typeof search.a === "string" && search.a ? { a: search.a } : {}),
+    ...(typeof search.b === "string" && search.b ? { b: search.b } : {}),
+  }),
   component: Historial,
 });
 
@@ -28,8 +32,15 @@ function Historial() {
   const { user } = useAuth();
   const { data } = useMatches();
   const [tournament, setTournament] = useState("todos");
-  const [a, setA] = useState("");
-  const [b, setB] = useState("");
+  // Las dos selecciones viven en la dirección, así tocar un partido abre directo su historial.
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/partidos/historial" });
+  const a = search.a ?? "";
+  const b = search.b ?? "";
+  const setTeam = (key: "a" | "b") => (value: string) =>
+    void navigate({ search: (prev) => ({ ...prev, [key]: value || undefined }), replace: true, resetScroll: false });
+  const setA = setTeam("a");
+  const setB = setTeam("b");
   const teamA = a ? canonicalTeam(a) : "";
   const teamB = b ? canonicalTeam(b) : "";
   const all = buildMatchViews(user ? data : []).filter((m) => tournament === "todos" || m.tournamentId === tournament);
