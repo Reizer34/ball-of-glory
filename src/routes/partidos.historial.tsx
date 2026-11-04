@@ -22,8 +22,8 @@ export const Route = createFileRoute("/partidos/historial")({
     ],
   }),
   validateSearch: (search: Record<string, unknown>): { a?: string; b?: string } => ({
-    ...(typeof search.a === "string" && search.a ? { a: search.a } : {}),
-    ...(typeof search.b === "string" && search.b ? { b: search.b } : {}),
+    ...(typeof search["a"] === "string" && search["a"] ? { a: search["a"] } : {}),
+    ...(typeof search["b"] === "string" && search["b"] ? { b: search["b"] } : {}),
   }),
   component: Historial,
 });
