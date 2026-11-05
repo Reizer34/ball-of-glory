@@ -79,6 +79,7 @@ export type Database = {
           home_pens: number | null
           id: string
           is_replay: boolean
+          leg: number | null
           played_on: string | null
           stage: string
           tournament_id: string
@@ -99,6 +100,7 @@ export type Database = {
           home_pens?: number | null
           id?: string
           is_replay?: boolean
+          leg?: number | null
           played_on?: string | null
           stage: string
           tournament_id: string
@@ -119,6 +121,7 @@ export type Database = {
           home_pens?: number | null
           id?: string
           is_replay?: boolean
+          leg?: number | null
           played_on?: string | null
           stage?: string
           tournament_id?: string
