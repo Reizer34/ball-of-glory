@@ -135,6 +135,20 @@ describe("ediciones sin final", () => {
     assert.deepEqual(r.third, ["Brasil"]);
     assert.deepEqual(r.fourth, ["Chile"]);
   });
+  it("sin partido por el tercer puesto, el mejor semifinalista caído queda 3º y el otro 4º", () => {
+    const groups = [{ name: "A", teams: ["Brasil", "Alemania", "Francia", "Inglaterra"] }];
+    const matches = [
+      m("group", "Francia", "Inglaterra", 5, 0, null, null, "A"),
+      m("sf", "Brasil", "Francia", 1, 0),
+      m("sf", "Alemania", "Inglaterra", 2, 1),
+      m("final", "Brasil", "Alemania", 2, 0),
+    ];
+    const r = computeEditionResult(groups, matches);
+    assert.deepEqual(r.third, ["Francia"]);
+    assert.deepEqual(r.fourth, ["Inglaterra"]);
+    assert.equal(r.ranking.find((p) => p.team === "Francia")?.place, 3);
+    assert.equal(r.ranking.find((p) => p.team === "Inglaterra")?.place, 4);
+  });
   it("con eliminatorias cargadas pero sin final no inventa un campeón", () => {
     const groups = [{ name: "A", teams: ["Uruguay", "Argentina", "Brasil", "Chile"] }];
     const r = computeEditionResult(groups, [m("sf", "Uruguay", "Chile", 2, 0)]);
