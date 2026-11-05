@@ -284,10 +284,9 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
   return { champion, runnerUp, third, fourth, placements: ranking.filter((p) => p.place >= 5), ranking, warnings };
 }
 
-export function formatScore(m: Pick<Match, "home_goals" | "away_goals" | "home_pens" | "away_pens" | "extra_time" | "is_replay" | "leg">): string {
+export function formatScore(m: Pick<Match, "home_goals" | "away_goals" | "home_pens" | "away_pens" | "extra_time" | "is_replay">): string {
   let s = `${m.home_goals}-${m.away_goals}`;
   if (m.is_replay) s += " (desempate)";
-  if (m.leg) s += m.leg === 1 ? " (ida)" : " (vuelta)";
   if (m.extra_time) s += " (t.s.)";
   if (m.home_pens != null && m.away_pens != null) s += ` (${m.home_pens}-${m.away_pens} pen.)`;
   return s;

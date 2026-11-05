@@ -38,14 +38,14 @@ export function useMatches() {
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await supabase
           .from("tournament_matches")
-          .select("id, tournament_id, edition_label, year, stage, group_name, home, away, home_goals, away_goals, home_pens, away_pens, extra_time, played_on, is_replay")
+          .select("id, tournament_id, edition_label, year, stage, group_name, home, away, home_goals, away_goals, home_pens, away_pens, extra_time, played_on, is_replay, leg")
           .order("year", { ascending: true })
           .order("created_at", { ascending: true })
           .order("id", { ascending: true })
           .range(from, from + PAGE - 1);
         if (error) throw error;
         const page = data ?? [];
-        rows.push(...page.map((m) => ({ ...m, stage: m.stage as Stage })));
+        rows.push(...page.map((m) => ({ ...m, stage: m.stage as Stage, leg: m.leg === 1 || m.leg === 2 ? m.leg : null })));
         if (page.length < PAGE) break;
       }
       return rows;
@@ -91,7 +91,7 @@ export function useSaveMatch() {
     mutationFn: async (input: Omit<MatchRow, "id"> & { id?: string | undefined }) => {
       if (!user) throw new Error("Necesitás iniciar sesión");
       const { id, ...rest } = input;
-      const payload = { ...rest, played_on: rest.played_on || null, is_replay: !!rest.is_replay, user_id: user.id };
+      const payload = { ...rest, played_on: rest.played_on || null, is_replay: !!rest.is_replay, leg: rest.leg ?? null, user_id: user.id };
       const { error } = id
         ? await supabase.from("tournament_matches").update(payload).eq("id", id)
         : await supabase.from("tournament_matches").insert(payload);

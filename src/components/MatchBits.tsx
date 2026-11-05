@@ -45,7 +45,7 @@ function Side({ team, won, align }: { team: string; won: boolean; align: "left" 
   );
 }
 
-export function MatchLine({ match, showEdition = true }: { match: MatchView; showEdition?: boolean }) {
+export function MatchLine({ match, showEdition = true, aggregate }: { match: MatchView; showEdition?: boolean; aggregate?: string | undefined }) {
   const winner = matchWinner(match);
   return (
     <Link
@@ -56,7 +56,7 @@ export function MatchLine({ match, showEdition = true }: { match: MatchView; sho
     >
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {showEdition && <span className="font-semibold text-primary">{match.tournamentName} {match.label}</span>}
-        <span>{stageLabel(match.stage)}{match.group_name ? ` · Grupo ${match.group_name}` : ""}{match.is_replay ? " · Desempate" : ""}</span>
+        <span>{stageLabel(match.stage)}{match.group_name ? ` · Grupo ${match.group_name}` : ""}{match.is_replay ? " · Desempate" : ""}{match.leg ? (match.leg === 1 ? " · Ida" : " · Vuelta") : ""}</span>
         {match.played_on && <span>· {match.played_on}</span>}
         <Badge variant="outline" className={match.source === "mia" ? "border-accent text-accent" : "border-border"}>
           {match.source === "mia" ? "sim" : "oficial"}
@@ -69,6 +69,7 @@ export function MatchLine({ match, showEdition = true }: { match: MatchView; sho
         </span>
         <Side team={match.away} won={winner === match.away} align="right" />
       </div>
+      {aggregate && <p className="mt-1 text-center text-xs font-semibold text-primary">{aggregate}</p>}
       {(match.extra_time || match.home_pens != null || match.note) && (
         <p className="mt-1 text-center text-xs text-muted-foreground">
           {formatScore(match).replace(/^\d+-\d+\s?/, "")}
