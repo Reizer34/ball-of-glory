@@ -101,6 +101,31 @@ describe("eliminatorias, desempates y segunda fase", () => {
   });
 });
 
+describe("cruces de ida y vuelta", () => {
+  const leg = (match: Match, n: 1 | 2): Match => ({ ...match, leg: n });
+  it("el global de ida y vuelta define quién pasa", async () => {
+    const { knockoutCandidates } = await import("./matches");
+    const qf = [leg(m("qf", "Francia", "Grecia", 7, 1), 1), leg(m("qf", "Grecia", "Francia", 1, 1), 2)];
+    assert.deepEqual(knockoutCandidates("sf", ["qf", "sf", "third", "final"], [], [], qf), ["Francia"]);
+  });
+  it("la selección que pierde la ida puede pasar si gana el global", () => {
+    const r = computeEditionResult([], [leg(m("final", "Uruguay", "Chile", 0, 1), 1), leg(m("final", "Chile", "Uruguay", 0, 2), 2)]);
+    assert.equal(r.champion, "Uruguay");
+    assert.equal(r.runnerUp, "Chile");
+  });
+  it("con el global empatado deciden los penales de la vuelta", () => {
+    const r = computeEditionResult([], [leg(m("final", "España", "Rusia", 1, 0), 1), leg(m("final", "Rusia", "España", 1, 0, 3, 4), 2)]);
+    assert.equal(r.champion, "España");
+  });
+  it("una ida sin vuelta no define el cruce y avisa", async () => {
+    const { knockoutCandidates } = await import("./matches");
+    const qf = [leg(m("qf", "Francia", "Grecia", 7, 1), 1)];
+    assert.deepEqual(knockoutCandidates("sf", ["qf", "sf", "third", "final"], [], [], qf), []);
+    const r = computeEditionResult([], qf);
+    assert.ok(r.warnings.some((w) => w.includes("falta cargar la vuelta")));
+  });
+});
+
 describe("ediciones sin final", () => {
   it("una liguilla sin final toma el podio del orden de la tabla", () => {
     const groups = [{ name: "A", teams: ["Uruguay", "Argentina", "Brasil", "Chile"] }];
