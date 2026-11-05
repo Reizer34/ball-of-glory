@@ -244,10 +244,18 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
     if (w && l) { third.push(c(w)); fourth.push(c(l)); assigned.set(c(w), 3); assigned.set(c(l), 4); }
     else warnings.push("El partido por el tercer puesto está empatado: cargá los penales.");
   } else {
-    for (const m of decided(matches.filter((x) => x.stage === "sf"))) {
-      const l = matchLoser(m);
-      if (l && !assigned.has(c(l))) { third.push(c(l)); assigned.set(c(l), 3); }
-    }
+    // Sin partido por el tercer puesto: el 3º es el perdedor de semifinal con mejor campaña y el otro queda 4º.
+    const losers = decided(matches.filter((x) => x.stage === "sf"))
+      .map((m) => matchLoser(m))
+      .filter((t): t is string => !!t)
+      .map((t) => c(t))
+      .filter((t) => t && !assigned.has(t));
+    losers.sort((a, b) => compareStats(teamStats(matches, a), teamStats(matches, b)));
+    losers.forEach((team, i) => {
+      if (i === 0) { third.push(team); assigned.set(team, 3); }
+      else if (i === 1) { fourth.push(team); assigned.set(team, 4); }
+      else third.push(team);
+    });
   }
 
   const all = matches;
