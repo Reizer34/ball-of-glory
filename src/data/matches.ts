@@ -35,6 +35,8 @@ export type Match = {
   played_on?: string | null;
   /** Partido de desempate (repechaje) que vuelve a jugar un cruce empatado de la misma ronda. */
   is_replay?: boolean | undefined;
+  /** Cruce de ida y vuelta: 1 = ida, 2 = vuelta. Sin valor = partido único. */
+  leg?: 1 | 2 | null | undefined;
 };
 
 export type GroupDef = { name: string; teams: string[] };
@@ -137,11 +139,51 @@ export function knockoutCandidates(stage: Stage, stages: Stage[], groups: GroupD
   return winnersOf(prev);
 }
 
-/** Un cruce con desempate cuenta solo por su desempate; el partido empatado original se ignora para definir ganadores. */
+const pairKey = (m: Match) => [canonicalTeam(m.home), canonicalTeam(m.away)].sort().join("|");
+
+/** Suma la ida y la vuelta de un cruce en un solo resultado global (con los penales y el alargue de la vuelta). */
+export function aggregateTie(first: Match, second: Match): Match {
+  const a = canonicalTeam(first.home);
+  const same = canonicalTeam(second.home) === a;
+  return {
+    ...second,
+    leg: null,
+    home: first.home,
+    away: first.away,
+    home_goals: first.home_goals + (same ? second.home_goals : second.away_goals),
+    away_goals: first.away_goals + (same ? second.away_goals : second.home_goals),
+    home_pens: same ? second.home_pens : second.away_pens,
+    away_pens: same ? second.away_pens : second.home_pens,
+  };
+}
+
+/** Cruces de ida y vuelta que todavía no tienen cargada la vuelta (o la ida). */
+export function pendingTies(list: Match[]): Match[] {
+  const legs = list.filter((m) => m.leg && !m.is_replay);
+  return legs.filter((m) => !legs.some((o) => o !== m && o.stage === m.stage && pairKey(o) === pairKey(m) && o.leg !== m.leg));
+}
+
+/**
+ * Resultados que definen cada cruce: la ida y la vuelta se suman en un global (si falta una, el cruce queda pendiente)
+ * y un desempate reemplaza al cruce empatado original.
+ */
 function decided(list: Match[]): Match[] {
-  const pair = (m: Match) => [canonicalTeam(m.home), canonicalTeam(m.away)].sort().join("|");
-  const replayed = new Set(list.filter((m) => m.is_replay).map(pair));
-  return list.filter((m) => m.is_replay || !replayed.has(pair(m)));
+  const out: Match[] = [];
+  const used = new Set<Match>();
+  for (const m of list) {
+    if (used.has(m)) continue;
+    if (m.leg && !m.is_replay) {
+      const other = list.find((o) => o !== m && !used.has(o) && o.leg && o.leg !== m.leg && !o.is_replay && o.stage === m.stage && pairKey(o) === pairKey(m));
+      if (!other) continue;
+      used.add(m); used.add(other);
+      out.push(m.leg === 1 ? aggregateTie(m, other) : aggregateTie(other, m));
+      continue;
+    }
+    used.add(m);
+    out.push(m);
+  }
+  const replayed = new Set(out.filter((m) => m.is_replay).map(pairKey));
+  return out.filter((m) => m.is_replay || !replayed.has(pairKey(m)));
 }
 
 export type EditionResult = {
@@ -234,6 +276,9 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
     if (!isGroupStage(m.stage) && m.stage !== "final" && m.stage !== "third" && !matchWinner(m)) {
       warnings.push(`${m.home} vs ${m.away} (${stageLabel(m.stage)}) está empatado sin penales.`);
     }
+  }
+  for (const m of pendingTies(matches.filter((x) => !isGroupStage(x.stage)))) {
+    warnings.push(`${m.home} vs ${m.away} (${stageLabel(m.stage)}): falta cargar la ${m.leg === 1 ? "vuelta" : "ida"}.`);
   }
 
   return { champion, runnerUp, third, fourth, placements: ranking.filter((p) => p.place >= 5), ranking, warnings };
