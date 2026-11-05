@@ -45,7 +45,7 @@ export function useMatches() {
           .range(from, from + PAGE - 1);
         if (error) throw error;
         const page = data ?? [];
-        rows.push(...page.map((m) => ({ ...m, stage: m.stage as Stage, leg: m.leg === 1 || m.leg === 2 ? m.leg : null })));
+        rows.push(...page.map((m) => ({ ...m, stage: m.stage as Stage, leg: m.leg === 1 ? (1 as const) : m.leg === 2 ? (2 as const) : null })));
         if (page.length < PAGE) break;
       }
       return rows;
