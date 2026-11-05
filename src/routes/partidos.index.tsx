@@ -7,6 +7,7 @@ import { canonicalTeam, editionPoints } from "@/data/compute";
 import { stageForPlace, validatePlacements } from "@/data/placements";
 import {
   STAGES,
+  aggregateTie,
   autoGroups,
   computeEditionResult,
   editionParticipants,
@@ -16,6 +17,7 @@ import {
   isGroupStage,
   knockoutCandidates,
   knockoutStagesFor,
+  pendingTies,
   sortGroupByStats,
   stageLabel,
   type GroupDef,
@@ -66,10 +68,13 @@ type MatchForm = {
   extra_time: boolean;
   played_on: string;
   is_replay: boolean;
+  /** 0 = partido único, 1 = ida, 2 = vuelta. */
+  leg: 0 | 1 | 2;
 };
 const emptyMatch = (stage: Stage = "group", group = ""): MatchForm => ({
-  stage, group_name: group, home: "", away: "", home_goals: 0, away_goals: 0, home_pens: "", away_pens: "", extra_time: false, played_on: "", is_replay: false,
+  stage, group_name: group, home: "", away: "", home_goals: 0, away_goals: 0, home_pens: "", away_pens: "", extra_time: false, played_on: "", is_replay: false, leg: 0,
 });
+const tieKey = (a: string, b: string) => [canonicalTeam(a), canonicalTeam(b)].sort().join("|");
 
 function Partidos() {
   const { user, loading } = useAuth();
@@ -190,10 +195,19 @@ function Partidos() {
       const hp = form.home_pens === "" ? null : Number(form.home_pens);
       const ap = form.away_pens === "" ? null : Number(form.away_pens);
       if ((hp == null) !== (ap == null)) throw new Error("Cargá los penales de las dos selecciones.");
-      const undecided = form.home_goals === form.away_goals && (hp == null || hp === ap);
+      const leg = inGroup || form.is_replay ? 0 : form.leg;
+      const others = editionMatches.filter((m) => m.stage === form.stage && m.id !== form.id);
+      const firstLeg = leg === 2 ? others.find((m) => m.leg === 1 && tieKey(m.home, m.away) === tieKey(home, away)) : undefined;
+      if (leg === 2 && !firstLeg) throw new Error("Cargá primero la ida de este cruce.");
+      if (leg && others.some((m) => m.leg === leg && tieKey(m.home, m.away) === tieKey(home, away))) {
+        throw new Error(`Ya cargaste la ${leg === 1 ? "ida" : "vuelta"} de este cruce. Editala en la lista.`);
+      }
+      const agg = firstLeg ? aggregateTie(firstLeg, { ...firstLeg, home, away, home_goals: Number(form.home_goals) || 0, away_goals: Number(form.away_goals) || 0, home_pens: hp, away_pens: ap }) : null;
+      const levelForPens = agg ? agg.home_goals === agg.away_goals : leg === 0 && form.home_goals === form.away_goals;
+      const undecided = leg !== 1 && levelForPens && (hp == null || hp === ap);
       if (!inGroup && form.is_replay && undecided) throw new Error("El desempate necesita un ganador (goles o penales).");
-      if (["final", "third"].includes(form.stage) && editionMatches.some((m) => m.stage === form.stage && !!m.is_replay === form.is_replay && m.id !== form.id)) {
-        throw new Error(`Ya cargaste el partido de ${stageLabel(form.stage).toLowerCase()}${form.is_replay ? " (desempate)" : ""}. Editalo en la lista.`);
+      if (["final", "third"].includes(form.stage) && others.some((m) => !!m.is_replay === form.is_replay && (m.leg ?? 0) === leg)) {
+        throw new Error(`Ya cargaste el partido de ${stageLabel(form.stage).toLowerCase()}${form.is_replay ? " (desempate)" : leg ? (leg === 1 ? " (ida)" : " (vuelta)") : ""}. Editalo en la lista.`);
       }
       if (!savedSetup || dirty) await persistSetup();
       await saveMatch.mutateAsync({
@@ -207,13 +221,15 @@ function Partidos() {
         away,
         home_goals: Number(form.home_goals) || 0,
         away_goals: Number(form.away_goals) || 0,
-        home_pens: inGroup || form.home_goals !== form.away_goals ? null : hp,
-        away_pens: inGroup || form.home_goals !== form.away_goals ? null : ap,
-        extra_time: !inGroup && form.extra_time,
+        home_pens: inGroup || !levelForPens ? null : hp,
+        away_pens: inGroup || !levelForPens ? null : ap,
+        extra_time: !inGroup && leg !== 1 && form.extra_time,
         played_on: form.played_on || null,
         is_replay: form.is_replay,
+        leg: leg || null,
       });
-      if (!inGroup && undecided) toast.info("Empate sin ganador: cargá el desempate y marcá «Repechaje / desempate».");
+      if (leg === 1) toast.success("Ida guardada: ahora cargá la vuelta de este cruce.");
+      else if (!inGroup && undecided) toast.info(leg === 2 ? "Global empatado: cargá los penales o un desempate." : "Empate sin ganador: cargá el desempate y elegí «Desempate».");
       else toast.success(form.id ? "Partido actualizado" : "Partido agregado");
       setForm(emptyMatch(form.stage, form.group_name));
       setFreeTeam({ home: false, away: false });
@@ -227,7 +243,7 @@ function Partidos() {
       id: m.id, stage: m.stage, group_name: m.group_name ?? "", home: m.home, away: m.away,
       home_goals: m.home_goals, away_goals: m.away_goals,
       home_pens: m.home_pens == null ? "" : String(m.home_pens), away_pens: m.away_pens == null ? "" : String(m.away_pens),
-      extra_time: m.extra_time, played_on: m.played_on ?? "", is_replay: !!m.is_replay,
+      extra_time: m.extra_time, played_on: m.played_on ?? "", is_replay: !!m.is_replay, leg: m.leg ?? 0,
     });
     setFreeTeam({ home: false, away: false });
     document.getElementById("match-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -262,11 +278,30 @@ function Partidos() {
   const groupTeams = groupsOf(form.stage).find((g) => g.name === form.group_name)?.teams.filter(Boolean) ?? [];
   // En eliminatorias se ofrecen los clasificados: ganadores de la ronda anterior o los mejores de los grupos.
   const roundCandidates = isGroupStage(form.stage) ? groupTeams : knockoutCandidates(form.stage, stages, setup.groups, setup.second, editionMatches);
+  const stageOthers = editionMatches.filter((m) => m.stage === form.stage && m.id !== form.id);
+  // En la vuelta se ofrecen las selecciones cuya ida ya está cargada y espera su vuelta.
+  const awaitingReturn = new Set(form.leg === 2 ? pendingTies(stageOthers).filter((m) => m.leg === 1).flatMap((m) => [canonicalTeam(m.home), canonicalTeam(m.away)]) : []);
   const busy = new Set(
-    editionMatches
-      .filter((m) => m.stage === form.stage && m.id !== form.id && !isGroupStage(form.stage) && !form.is_replay && !m.is_replay)
-      .flatMap((m) => [canonicalTeam(m.home), canonicalTeam(m.away)]),
+    stageOthers
+      .filter(() => !isGroupStage(form.stage) && !form.is_replay)
+      .filter((m) => !m.is_replay)
+      .flatMap((m) => [canonicalTeam(m.home), canonicalTeam(m.away)])
+      .filter((t) => !awaitingReturn.has(t)),
   );
+  const formFirstLeg = form.leg === 2 && form.home && form.away
+    ? stageOthers.find((m) => m.leg === 1 && tieKey(m.home, m.away) === tieKey(form.home, form.away))
+    : undefined;
+  const formAgg = formFirstLeg
+    ? aggregateTie({ ...formFirstLeg, home: form.home, away: form.away, home_goals: Number(form.home_goals) || 0, away_goals: Number(form.away_goals) || 0 }, formFirstLeg)
+    : null;
+  const showPens = form.leg === 1 && !form.is_replay ? false : formAgg ? formAgg.home_goals === formAgg.away_goals : form.home_goals === form.away_goals;
+  const aggregateOf = (m: MatchRow) => {
+    if (m.leg !== 2) return undefined;
+    const first = editionMatches.find((o) => o.stage === m.stage && o.leg === 1 && tieKey(o.home, o.away) === tieKey(m.home, m.away));
+    if (!first) return "Falta la ida";
+    const a = aggregateTie(m, first);
+    return `Global ${a.home_goals}-${a.away_goals}`;
+  };
   const teamField = (side: "home" | "away") => {
     const id = `match-${side}`;
     const other = side === "home" ? form.away : form.home;
@@ -533,7 +568,7 @@ function Partidos() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="match-stage">Ronda</Label>
-              <select id="match-stage" value={form.stage} onChange={(e) => { setForm({ ...form, stage: e.target.value as Stage, group_name: "", home: "", away: "" }); setFreeTeam({ home: false, away: false }); }} className={selectCls}>
+              <select id="match-stage" value={form.stage} onChange={(e) => { setForm({ ...form, stage: e.target.value as Stage, group_name: "", home: "", away: "", ...(isGroupStage(e.target.value) ? { leg: 0 as const } : {}) }); setFreeTeam({ home: false, away: false }); }} className={selectCls}>
                 {stages.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
               </select>
             </div>
@@ -558,17 +593,36 @@ function Partidos() {
             <div className="min-w-0"><Label htmlFor="match-away">Selección 2</Label>{teamField("away")}</div>
             <div><Label htmlFor="match-ag">Goles</Label><Input id="match-ag" type="number" min={0} value={form.away_goals} onChange={(e) => setForm({ ...form, away_goals: Number(e.target.value) })} /></div>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={form.is_replay} onChange={(e) => setForm({ ...form, is_replay: e.target.checked })} />
-            Repechaje / desempate (vuelve a jugar un cruce empatado)
-          </label>
-          {!isGroupStage(form.stage) && (
+          <div>
+            <Label htmlFor="match-kind">Tipo de partido</Label>
+            <select
+              id="match-kind"
+              className={selectCls}
+              value={form.is_replay ? "replay" : String(form.leg)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setForm({ ...form, is_replay: v === "replay", leg: v === "1" ? 1 : v === "2" ? 2 : 0, ...(v === "1" ? { home_pens: "", away_pens: "", extra_time: false } : {}) });
+              }}
+            >
+              <option value="0">Partido único</option>
+              {!isGroupStage(form.stage) && <option value="1">Ida (cruce de ida y vuelta)</option>}
+              {!isGroupStage(form.stage) && <option value="2">Vuelta (cruce de ida y vuelta)</option>}
+              <option value="replay">Repechaje / desempate (vuelve a jugar un cruce empatado)</option>
+            </select>
+            {form.leg === 1 && !form.is_replay && <p className="mt-1 text-xs text-muted-foreground">La ida no define el cruce: lo define el global al cargar la vuelta.</p>}
+            {form.leg === 2 && !form.is_replay && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {formAgg ? `Global: ${formAgg.home} ${formAgg.home_goals}-${formAgg.away_goals} ${formAgg.away}` : "Elegí las dos selecciones de una ida ya cargada."}
+              </p>
+            )}
+          </div>
+          {!isGroupStage(form.stage) && !(form.leg === 1 && !form.is_replay) && (
             <div className="space-y-3">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.extra_time} onChange={(e) => setForm({ ...form, extra_time: e.target.checked })} />
                 Hubo tiempo suplementario
               </label>
-              {form.home_goals === form.away_goals && (
+              {showPens && (
                 <div className="grid grid-cols-2 gap-3">
                   <div><Label htmlFor="match-hp">Penales selección 1</Label><Input id="match-hp" type="number" min={0} value={form.home_pens} onChange={(e) => setForm({ ...form, home_pens: e.target.value })} /></div>
                   <div><Label htmlFor="match-ap">Penales selección 2</Label><Input id="match-ap" type="number" min={0} value={form.away_pens} onChange={(e) => setForm({ ...form, away_pens: e.target.value })} /></div>
@@ -627,7 +681,7 @@ function Partidos() {
                         const view = viewOf(m);
                         return (
                           <div key={m.id} className="relative">
-                            {view && <MatchLine match={view} showEdition={false} />}
+                            {view && <MatchLine match={view} showEdition={false} aggregate={aggregateOf(m)} />}
                             <div className="mt-1 flex justify-end gap-1">
                               <Button size="sm" variant="ghost" onClick={() => editMatch(m)}><Pencil /> Editar</Button>
                               <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void delMatch.mutateAsync(m.id).then(() => toast.success("Partido borrado"))}><Trash2 /> Borrar</Button>
