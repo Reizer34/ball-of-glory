@@ -16,6 +16,7 @@
 - Champion badges derive from the same merged tournament history as country results; a shared format classifier distinguishes league titles, two-leg finals and simulations without inferring unrecorded scores.
 - All simulation inclusion switches use the shared persistent hook so navigation and reloads preserve a consistent choice.
 - Initial auth reads cannot override newer auth events or update an unmounted provider, preventing stale session flicker without suppressing genuine sign-out.
+- Google recovery retries managed OAuth with account selection and confirms a session before navigation; it never clears user storage or claims to resume hosted Cloud, preserving drafts and keeping infrastructure controls out of the public app.
 - Simulation drafts use validated, account-scoped browser storage and restore only after authentication; form values and edit identity recover together after reloads without crossing accounts.
 - Team names pass through canonicalTeam, which maps successors, accents and catalog aliases to the official data spelling, so simulations and official results share one table row.
 - Match views list only the user's own matches (official finals are no longer merged in); replays are a flag on a match of the same round so the replayed result decides the tie; two-legged ties store leg 1/2 on each match and are resolved by aggregate (second-leg penalties) in the shared decided() helper; and an optional second group stage is stored beside the first one in the setup.
