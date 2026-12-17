@@ -141,7 +141,7 @@ function Partidos() {
   if (!user) {
     return (
       <div>
-        <SectionTitle kicker="Partidos" title="Torneos partido a partido" />
+        <SectionTitle kicker="Simulaciones" title="Torneos partido a partido" />
         <MatchesNav />
         <div className="mx-auto max-w-lg text-center">
           <p className="mb-6 text-muted-foreground">Entrá a tu cuenta para cargar grupos y resultados. Solo vos vas a ver lo que guardes.</p>
@@ -405,7 +405,7 @@ function Partidos() {
 
   return (
     <div>
-      <SectionTitle kicker="Partidos" title="Torneos partido a partido" />
+      <SectionTitle kicker="Simulaciones" title="Torneos partido a partido" />
       <MatchesNav />
       <p className="-mt-2 mb-6 max-w-3xl text-sm text-muted-foreground">
         Elegí una copa y una edición (real o nueva), armá los grupos y cargá los resultados. Los datos oficiales no se borran: lo que cargues es privado y solo reemplaza esa edición en tu palmarés cuando tocás «Aplicar al palmarés».

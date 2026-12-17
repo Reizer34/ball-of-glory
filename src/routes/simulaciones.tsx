@@ -15,6 +15,7 @@ import {
   type SimulationRow,
 } from "@/lib/simulations";
 import { SectionTitle } from "@/components/PodiumBits";
+import { MatchesNav } from "@/components/MatchBits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -85,14 +86,17 @@ function Simulaciones() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-lg text-center">
-        <SectionTitle kicker="Privado" title="Tus simulaciones" />
+      <div>
+        <SectionTitle kicker="Sim" title="Simulaciones" />
+        <MatchesNav />
+        <div className="mx-auto max-w-lg text-center">
         <p className="mb-6 text-muted-foreground">
           Entrá a tu cuenta para inventar torneos futuros. Solo vos vas a ver lo que guardes.
         </p>
         <Button asChild>
           <Link to="/auth">Entrar</Link>
         </Button>
+        </div>
       </div>
     );
   }
@@ -182,8 +186,9 @@ function Simulaciones() {
 
   return (
     <div>
-      <SectionTitle kicker="Históricos y ficticios" title="Mis simulaciones" />
-      <p className="-mt-3 mb-8 max-w-3xl text-sm text-muted-foreground">
+      <SectionTitle kicker="Sim" title="Simulaciones" />
+      <MatchesNav />
+      <p className="-mt-2 mb-8 max-w-3xl text-sm text-muted-foreground">
         Tus cambios son privados: no modifican los datos oficiales de otros usuarios.
       </p>
 

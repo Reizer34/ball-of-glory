@@ -30,7 +30,7 @@ function Finales() {
 
   return (
     <div>
-      <SectionTitle kicker="Partidos" title="Finales" />
+      <SectionTitle kicker="Simulaciones" title="Finales" />
       <MatchesNav />
       <p className="-mt-2 mb-4 max-w-3xl text-sm text-muted-foreground">
         Las finales que cargues en tus torneos desde «Cargar partidos». Las ediciones jugadas por liguilla o ida y vuelta no tienen una final única.

@@ -15,12 +15,13 @@ export type MatchView = Match & {
 
 export function MatchesNav() {
   const links = [
+    { to: "/simulaciones", label: "Sim" },
     { to: "/partidos", label: "Cargar partidos" },
     { to: "/partidos/historial", label: "Historial y enfrentamientos" },
     { to: "/partidos/finales", label: "Finales" },
   ] as const;
   return (
-    <nav className="mb-6 flex flex-wrap gap-2" aria-label="Secciones de partidos">
+    <nav className="mb-6 flex flex-wrap gap-2" aria-label="Secciones de simulaciones">
       {links.map((l) => (
         <Link
           key={l.to}

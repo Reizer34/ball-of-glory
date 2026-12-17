@@ -61,7 +61,7 @@ function Historial() {
 
   return (
     <div>
-      <SectionTitle kicker="Partidos" title="Historial y enfrentamientos" />
+      <SectionTitle kicker="Simulaciones" title="Historial y enfrentamientos" />
       <MatchesNav />
       {!user && (
         <p className="mb-4 text-sm text-muted-foreground">Entrá a tu cuenta para ver los partidos que cargaste.</p>

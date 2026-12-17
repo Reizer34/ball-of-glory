@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,12 @@ const nav = [
   { to: "/paises", label: "Países" },
   { to: "/premios", label: "Premios" },
   { to: "/clubes", label: "Clubes" },
-  { to: "/partidos", label: "Partidos" },
   { to: "/simulaciones", label: "Simulaciones" },
 ] as const;
 
 export function SiteLayout({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
+  const pathname = useLocation({ select: (location) => location.pathname });
 
   return (
     <div className="min-h-screen">
@@ -30,7 +30,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               <Link
                 key={n.to}
                 to={n.to}
-                className="text-muted-foreground transition-colors hover:text-primary"
+                className={`transition-colors hover:text-primary ${n.to === "/simulaciones" && (pathname === "/partidos" || pathname.startsWith("/partidos/")) ? "text-primary font-semibold" : "text-muted-foreground"}`}
                 activeProps={{ className: "text-primary font-semibold" }}
               >
                 {n.label}
