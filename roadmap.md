@@ -17,6 +17,7 @@
 - [x] Verify keyboard, clearing, multiple selections and saved simulation flow.
 - [x] Apply required package security update and check application health.
 # Partidos
+- [ ] Preparar y verificar la carga opcional de los resultados reales de África 2004 sin reemplazar partidos, grupos ni palmarés guardados.
 - [x] Unificar el menú en «Simulaciones», con pestañas «Sim», carga de partidos, historial y finales; verificar navegación.
 - [x] Agregar "Partidos" al menú y revisar las tres páginas (cargar, historial, finales).
 - [x] Probar cargar partidos con cuenta real y aplicar al palmarés.

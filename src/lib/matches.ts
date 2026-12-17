@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { GroupDef, Match, Stage } from "@/data/matches";
 import { useAuth } from "./auth";
+import { africa2004Groups, africa2004Matches, missingHistoricalMatches } from "@/data/africa-2004";
 
 export type MatchRow = Match & { id: string; tournament_id: string; edition_label: string; year: number };
 export type SetupRow = {
@@ -109,5 +110,47 @@ export function useDeleteMatch() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["matches"] }),
+  });
+}
+
+/** Explicit opt-in only: never edits matches, simulations or a saved setup. */
+export function useImportAfrica2004() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error("Necesitás iniciar sesión");
+      const existing: Match[] = [];
+      for (let from = 0; ; ) {
+        const { data, error } = await supabase.from("tournament_matches")
+          .select("*").eq("user_id", user.id).eq("tournament_id", "copa-africa").eq("edition_label", "2004")
+          .order("id").range(from, from + 999);
+        if (error) throw error;
+        if (!data?.length) break;
+        existing.push(...data.map(m => ({ ...m, stage: m.stage as Stage, leg: m.leg === 1 ? 1 as const : m.leg === 2 ? 2 as const : null })));
+        from += data.length;
+      }
+      // Insert only a missing setup. The conflict policy preserves every existing field.
+      const { error: setupError } = await supabase.from("tournament_setups").upsert({
+        user_id: user.id, tournament_id: "copa-africa", edition_label: "2004", year: 2004,
+        teams: 16, hosts: ["Túnez"], group_mode: "auto", groups: africa2004Groups, second_groups: [],
+      }, { onConflict: "user_id,tournament_id,edition_label", ignoreDuplicates: true });
+      if (setupError) throw setupError;
+      const missing = missingHistoricalMatches(existing);
+      if (missing.length) {
+        const { error } = await supabase.from("tournament_matches").insert(missing.map(m => ({
+          ...m, user_id: user.id, tournament_id: "copa-africa", edition_label: "2004", year: 2004,
+          is_replay: false, leg: null,
+        })));
+        if (error) throw error;
+      }
+      return { added: missing.length, kept: africa2004Matches.length - missing.length };
+    },
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["matches"] }),
+        qc.invalidateQueries({ queryKey: ["setups"] }),
+      ]);
+    },
   });
 }

@@ -24,7 +24,8 @@ import {
   type Stage,
 } from "@/data/matches";
 import { useAuth } from "@/lib/auth";
-import { useDeleteMatch, useMatches, useSaveMatch, useSaveSetup, useSetups, type MatchRow } from "@/lib/matches";
+import { useDeleteMatch, useImportAfrica2004, useMatches, useSaveMatch, useSaveSetup, useSetups, type MatchRow } from "@/lib/matches";
+import { africa2004Matches, africa2004Source, missingHistoricalMatches } from "@/data/africa-2004";
 import { useSaveSimulation, useSimulations } from "@/lib/simulations";
 import { buildMatchViews } from "@/lib/match-views";
 import { MatchLine, MatchesNav } from "@/components/MatchBits";
@@ -78,13 +79,14 @@ const tieKey = (a: string, b: string) => [canonicalTeam(a), canonicalTeam(b)].so
 
 function Partidos() {
   const { user, loading } = useAuth();
-  const { data: matches } = useMatches();
+  const { data: matches, isSuccess: matchesReady } = useMatches();
   const { data: setups, isSuccess: setupsReady } = useSetups();
   const { data: sims } = useSimulations();
   const saveSetup = useSaveSetup();
   const saveMatch = useSaveMatch();
   const delMatch = useDeleteMatch();
   const saveSim = useSaveSimulation();
+  const importAfrica = useImportAfrica2004();
 
   const [tournamentId, setTournamentId] = useState(nationalTournaments[0]?.id ?? "mundial");
   const [choice, setChoice] = useState(NEW);
@@ -444,6 +446,37 @@ function Partidos() {
           </div>
         )}
       </div>
+
+      {tournamentId === "copa-africa" && label === "2004" && (
+        <section className="surface-card mb-6 space-y-3 p-4" aria-label="Carga histórica de África 2004">
+          <h2 className="text-2xl">Resultados reales · África 2004</h2>
+          <p className="text-sm text-muted-foreground">
+            32 partidos verificados: 24 de grupos, 4 cuartos, 2 semifinales, tercer puesto y final, con fechas, prórrogas y penales.
+            Solo se agregan los cruces que faltan; tus marcadores y grupos guardados se conservan. Si no tenés grupos guardados, se crean los cuatro grupos reales.
+            El palmarés no cambia hasta que pulses «Aplicar al palmarés».
+          </p>
+          <a className="text-sm text-primary underline" href={africa2004Source} target="_blank" rel="noreferrer">Fuente: RSSSF · África 2004</a>
+          <details className="text-sm">
+            <summary className="cursor-pointer">Ver los 32 resultados verificados</summary>
+            <ul className="mt-3 space-y-2">
+              {africa2004Matches.map((m) => <li key={`${m.stage}-${m.home}-${m.away}`}>
+                {m.played_on} · {m.group_name ? `Grupo ${m.group_name}` : stageLabel(m.stage)} · {m.home} {m.home_goals}–{m.away_goals} {m.away}
+                {m.extra_time ? " · prórroga" : ""}{m.home_pens != null ? ` · penales ${m.home_pens}–${m.away_pens}` : ""}
+              </li>)}
+            </ul>
+          </details>
+          <p className="text-sm" aria-live="polite">{matchesReady ? `${missingHistoricalMatches(editionMatches).length} partidos por agregar; ${32 - missingHistoricalMatches(editionMatches).length} cruces ya cargados.` : "Revisando tus partidos…"}</p>
+          {dirty && <p className="text-sm text-muted-foreground">Guardá primero tus cambios de grupos para conservarlos.</p>}
+          <Button type="button" disabled={dirty || !matchesReady || !setupsReady || importAfrica.isPending || saveMatch.isPending || saveSetup.isPending || missingHistoricalMatches(editionMatches).length === 0}
+            onClick={() => importAfrica.mutate(undefined, {
+              onSuccess: ({ added, kept }) => toast.success(`${added} partidos agregados. ${kept} cruces existentes conservados.`),
+              onError: () => toast.error("No se pudo completar la carga. Tus partidos anteriores se conservan; podés reintentar."),
+            })}>
+            {importAfrica.isPending ? "Cargando resultados…" : "Agregar resultados reales de África 2004"}
+          </Button>
+          <p className="text-xs text-muted-foreground">No inicies otra carga de esta edición desde otra pestaña mientras se guarda.</p>
+        </section>
+      )}
 
       <section className="surface-card mb-6 space-y-4 p-4">
         <h2 className="text-2xl">{tournament?.shortName} {label}</h2>
