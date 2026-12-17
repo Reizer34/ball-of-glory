@@ -22,7 +22,7 @@ export type Database = {
           hosts: string[]
           id: string
           note: string | null
-          placements: Json
+          placements: NonNullable<Json>
           runner_up: string | null
           teams: number
           third: string[]
@@ -31,6 +31,7 @@ export type Database = {
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           champion?: string | null
           created_at?: string
@@ -38,7 +39,7 @@ export type Database = {
           hosts?: string[]
           id?: string
           note?: string | null
-          placements?: Json
+          placements?: NonNullable<Json>
           runner_up?: string | null
           teams?: number
           third?: string[]
@@ -54,7 +55,7 @@ export type Database = {
           hosts?: string[]
           id?: string
           note?: string | null
-          placements?: Json
+          placements?: NonNullable<Json>
           runner_up?: string | null
           teams?: number
           third?: string[]
@@ -87,6 +88,7 @@ export type Database = {
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           away: string
           away_goals?: number
@@ -136,24 +138,25 @@ export type Database = {
           created_at: string
           edition_label: string
           group_mode: string
-          groups: Json
+          groups: NonNullable<Json>
           hosts: string[]
           id: string
-          second_groups: Json
+          second_groups: NonNullable<Json>
           teams: number
           tournament_id: string
           updated_at: string
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           edition_label: string
           group_mode?: string
-          groups?: Json
+          groups?: NonNullable<Json>
           hosts?: string[]
           id?: string
-          second_groups?: Json
+          second_groups?: NonNullable<Json>
           teams?: number
           tournament_id: string
           updated_at?: string
@@ -164,10 +167,10 @@ export type Database = {
           created_at?: string
           edition_label?: string
           group_mode?: string
-          groups?: Json
+          groups?: NonNullable<Json>
           hosts?: string[]
           id?: string
-          second_groups?: Json
+          second_groups?: NonNullable<Json>
           teams?: number
           tournament_id?: string
           updated_at?: string
