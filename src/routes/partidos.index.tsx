@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +28,7 @@ import { useDeleteMatch, useImportHistoricalEdition, useMatches, useSaveMatch, u
 import { historicalImportFor, missingEditionMatches } from "@/data/historical-national";
 import { useSaveSimulation, useSimulations } from "@/lib/simulations";
 import { buildMatchViews } from "@/lib/match-views";
+import { shouldLoadMatchSetup } from "@/lib/match-editor-sync";
 import { MatchLine, MatchesNav } from "@/components/MatchBits";
 import { SectionTitle } from "@/components/PodiumBits";
 import { CountrySelect } from "@/components/CountrySelect";
@@ -96,6 +97,7 @@ function Partidos() {
   const [form, setForm] = useState<MatchForm>(emptyMatch());
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [freeTeam, setFreeTeam] = useState<{ home: boolean; away: boolean }>({ home: false, away: false });
+  const loadedEdition = useRef<string | null>(null);
 
   const tournament = nationalTournaments.find((t) => t.id === tournamentId) ?? nationalTournaments[0];
   const official = tournament?.editions.find((e) => e.label === choice);
@@ -119,6 +121,9 @@ function Partidos() {
   // Cargar la configuración guardada o partir de los datos oficiales, sin tocarlos.
   useEffect(() => {
     if (!setupsReady) return;
+    const editionKey = JSON.stringify([user?.id, tournamentId, label]);
+    if (!shouldLoadMatchSetup(loadedEdition.current, editionKey, dirty)) return;
+    loadedEdition.current = editionKey;
     if (savedSetup) {
       setSetup({ teams: savedSetup.teams, hosts: savedSetup.hosts.join(", "), mode: savedSetup.group_mode, groups: savedSetup.groups, second: savedSetup.second_groups });
     } else {
@@ -127,10 +132,15 @@ function Partidos() {
       setSetup({ teams, hosts: hosts.join(", "), mode: "auto", groups: autoGroups(teams), second: [] });
     }
     setDirty(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, tournamentId, label, setupsReady, savedSetup?.id, sim?.id]);
+
+  // Only choosing a different edition clears the editor, never a background read or save.
+  useEffect(() => {
     setForm(emptyMatch());
     setOpenGroups({});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tournamentId, label, setupsReady, savedSetup?.id, sim?.id]);
+    setFreeTeam({ home: false, away: false });
+  }, [user?.id, tournamentId, label]);
 
   const editionMatches = useMemo(
     () => (matches ?? []).filter((m) => m.tournament_id === tournamentId && m.edition_label === label),
