@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { GroupDef, Match, Stage } from "@/data/matches";
 import { useAuth } from "./auth";
-import { africa2004Groups, africa2004Matches, missingHistoricalMatches } from "@/data/africa-2004";
+import { historicalImportFor, missingEditionMatches } from "@/data/historical-national";
 
 export type MatchRow = Match & { id: string; tournament_id: string; edition_label: string; year: number };
 export type SetupRow = {
@@ -114,16 +114,19 @@ export function useDeleteMatch() {
 }
 
 /** Explicit opt-in only: never edits matches, simulations or a saved setup. */
-export function useImportAfrica2004() {
+export function useImportHistoricalEdition() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (input: { tournamentId: string; label: string }) => {
       if (!user) throw new Error("Necesitás iniciar sesión");
+      const edition = historicalImportFor(input.tournamentId, input.label);
+      if (!edition || edition.tournamentId === "mundial") throw new Error("Esta edición no está incluida en la carga histórica");
+      const year = Number(edition.label);
       const existing: Match[] = [];
       for (let from = 0; ; ) {
         const { data, error } = await supabase.from("tournament_matches")
-          .select("*").eq("user_id", user.id).eq("tournament_id", "copa-africa").eq("edition_label", "2004")
+          .select("*").eq("user_id", user.id).eq("tournament_id", edition.tournamentId).eq("edition_label", edition.label)
           .order("id").range(from, from + 999);
         if (error) throw error;
         if (!data?.length) break;
@@ -132,19 +135,19 @@ export function useImportAfrica2004() {
       }
       // Insert only a missing setup. The conflict policy preserves every existing field.
       const { error: setupError } = await supabase.from("tournament_setups").upsert({
-        user_id: user.id, tournament_id: "copa-africa", edition_label: "2004", year: 2004,
-        teams: 16, hosts: ["Túnez"], group_mode: "auto", groups: africa2004Groups, second_groups: [],
+        user_id: user.id, tournament_id: edition.tournamentId, edition_label: edition.label, year,
+        teams: new Set(edition.groups.flatMap(g => g.teams)).size, hosts: edition.hosts, group_mode: "auto", groups: edition.groups, second_groups: [],
       }, { onConflict: "user_id,tournament_id,edition_label", ignoreDuplicates: true });
       if (setupError) throw setupError;
-      const missing = missingHistoricalMatches(existing);
+      const missing = missingEditionMatches(existing, edition.matches);
       if (missing.length) {
         const { error } = await supabase.from("tournament_matches").insert(missing.map(m => ({
-          ...m, user_id: user.id, tournament_id: "copa-africa", edition_label: "2004", year: 2004,
+          ...m, user_id: user.id, tournament_id: edition.tournamentId, edition_label: edition.label, year,
           is_replay: false, leg: null,
         })));
         if (error) throw error;
       }
-      return { added: missing.length, kept: africa2004Matches.length - missing.length };
+      return { added: missing.length, kept: edition.matches.length - missing.length };
     },
     onSettled: async () => {
       await Promise.all([

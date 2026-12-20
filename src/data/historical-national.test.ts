@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { historicalEditionFor, historicalEditions, missingEditionMatches } from "./historical-national";
+import { historicalEditionFor, historicalEditions, historicalImportFor, missingEditionMatches } from "./historical-national";
 import { computeEditionResult, matchWinner } from "./matches";
 
 const expected = [
@@ -18,6 +18,12 @@ const expected = [
 ] as const;
 
 describe("catálogo de partidos históricos", () => {
+  it("excluye el Mundial de la importación y mantiene las nueve ediciones regionales 2006–2009", () => {
+    assert.equal(historicalImportFor("mundial", "2006"), undefined);
+    const regional = historicalEditions.filter(e => Number(e.label) >= 2006 && historicalImportFor(e.tournamentId, e.label));
+    assert.equal(regional.length, 9);
+    assert.equal(regional.reduce((sum, e) => sum + e.matches.length, 0), 231);
+  });
   it("contiene las once ediciones con todos sus partidos, grupos y participantes", () => {
     assert.equal(historicalEditions.length, expected.length);
     assert.equal(historicalEditions.reduce((sum, edition) => sum + edition.matches.length, 0), 327);

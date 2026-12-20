@@ -16,7 +16,7 @@ export type HistoricalEdition = {
 
 /**
  * Resultados verificados en RSSSF. Son datos de referencia: no se escriben hasta que
- * la persona usuaria pulsa el botón de carga de la edición correspondiente.
+ * la persona usuaria solicita explícitamente la carga de la edición correspondiente.
  */
 export const historicalEditions: HistoricalEdition[] = [
   {
@@ -4068,4 +4068,9 @@ export function missingEditionMatches(existing: readonly Match[], historical: re
     seen.set(key, occurrence + 1);
     return occurrence >= (existingCounts.get(key) ?? 0);
   });
+}
+
+/** El Mundial ya está cargado: nunca se incluye en esta importación. */
+export function historicalImportFor(tournamentId: string, label: string): HistoricalEdition | undefined {
+  return tournamentId === "mundial" ? undefined : historicalEditionFor(tournamentId, label);
 }
