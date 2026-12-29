@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CountrySelect } from "@/components/CountrySelect";
+import { TeamList, TeamName } from "@/components/CountryFlag";
+import { cycles, defaultTeams, upcomingYears } from "@/data/schedule";
 import { canonicalTeam, editionPoints } from "@/data/compute";
 import { stageForPlace, validatePlacements, type Placement } from "@/data/placements";
 
@@ -52,6 +54,10 @@ const options = [
   { id: awardIds.shoe, name: "Bota de Oro", group: "Premios", years: goldenShoe.map((e) => e.year), editions: goldenShoe.map((e) => ({ year: e.year, label: String(e.year) })) },
 ];
 const nameOf = (id: string) => options.find((o) => o.id === id)?.name ?? id;
+
+// Solo las selecciones llevan bandera: en clubes y premios los nombres se muestran tal cual.
+const named = (s: SimulationRow, names: string[]) =>
+  kindOf(s.tournament_id) === "nation" ? <TeamList names={names} /> : names.join(", ") || "—";
 
 const emptyForm = {
   tournament_id: nationalTournaments[0]?.id ?? "mundial",
@@ -218,7 +224,12 @@ function Simulaciones() {
             <select
               id="competition"
               value={form.tournament_id}
-              onChange={(e) => { setEditingId(undefined); setOfficialLabel(""); setForm({ ...emptyForm, tournament_id: e.target.value }); }}
+              onChange={(e) => {
+                const id = e.target.value;
+                setEditingId(undefined);
+                setOfficialLabel("");
+                setForm({ ...emptyForm, tournament_id: id, ...(cycles[id] ? { year: upcomingYears(id)[0] ?? emptyForm.year, teams: defaultTeams(id) } : {}) });
+              }}
               className="mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             >
               {["Selecciones", "Clubes", "Premios"].map((g) => (
@@ -383,21 +394,21 @@ function Simulaciones() {
                     <span className="font-display text-2xl text-primary">{s.year}</span>
                     <span className="font-semibold">{nameOf(s.tournament_id)}</span>
                     <span className="text-xs text-muted-foreground">
-                      {s.hosts?.join(", ")}
+                      {kindOf(s.tournament_id) === "club" ? null : <TeamList names={s.hosts ?? []} empty="" />}
                       {kindOf(s.tournament_id) === "nation" && ` · ${s.teams} equipos`}
                     </span>
                   </div>
                   <p className="mt-2 text-sm">
-                    <span className="text-gold">🥇 {s.champion ?? "—"}</span>{" "}
-                    <span className="text-silver">🥈 {s.runner_up ?? "—"}</span>{" "}
-                    <span className="text-bronze">🥉 {s.third?.join(", ") || "—"}</span>{" "}
-                    <span className="text-muted-foreground">4º {s.fourth?.join(", ") || "—"}</span>
+                    <span className="text-gold">🥇 {named(s, s.champion ? [s.champion] : [])}</span>{" "}
+                    <span className="text-silver">🥈 {named(s, s.runner_up ? [s.runner_up] : [])}</span>{" "}
+                    <span className="text-bronze">🥉 {named(s, s.third ?? [])}</span>{" "}
+                    <span className="text-muted-foreground">4º {named(s, s.fourth ?? [])}</span>
                   </p>
                   {s.placements.length > 0 && (
                     <details className="mt-3 text-sm">
                       <summary className="cursor-pointer text-primary">Demás puestos ({s.placements.length})</summary>
                       <ul className="mt-2 space-y-1">
-                        {s.placements.map((p) => <li key={p.place}>{p.place}º · {p.team} · {stageForPlace(p.place, s.teams)}</li>)}
+                        {s.placements.map((p) => <li key={p.place}>{p.place}º · <TeamName name={p.team} /> · {stageForPlace(p.place, s.teams)}</li>)}
                       </ul>
                     </details>
                   )}

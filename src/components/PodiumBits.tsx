@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { TeamName } from "@/components/CountryFlag";
 
 export function Medal({ place }: { place: 1 | 2 | 3 | 4 }) {
   const map = {
@@ -25,12 +27,12 @@ export function TeamLink({ name }: { name: string }) {
       params={{ country: name }}
       className="transition-colors hover:text-primary"
     >
-      {name}
+      <TeamName name={name} />
     </Link>
   );
 }
 
-export function SectionTitle({ title, kicker }: { title: string; kicker?: string }) {
+export function SectionTitle({ title, kicker }: { title: ReactNode; kicker?: string }) {
   return (
     <div className="mb-6">
       {kicker && (

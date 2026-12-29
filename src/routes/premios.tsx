@@ -2,6 +2,8 @@ import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute } from "@tanstack/react-router";
 import { ballonDOrNote, goldenShoeNote, type AwardWinner } from "@/data/awards";
 import { SectionTitle } from "@/components/PodiumBits";
+import { findCountry } from "@/data/countries";
+import { TeamName } from "@/components/CountryFlag";
 import { useAuth } from "@/lib/auth";
 import { useAwards } from "@/lib/simulations";
 import { Switch } from "@/components/ui/switch";
@@ -71,7 +73,7 @@ function List({
                   sim
                 </Badge>
               )}
-              <span className="text-sm text-muted-foreground">{w.country}</span>
+              <span className="text-sm text-muted-foreground">{findCountry(w.country) ? <TeamName name={w.country} /> : w.country}</span>
               <span className="ml-auto text-sm text-muted-foreground">{w.detail}</span>
             </div>
             {podium && (w.second || w.third) && (

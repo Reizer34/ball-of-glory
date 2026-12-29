@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
 import { buildMedalTable } from "@/data/compute";
 import { SectionTitle } from "@/components/PodiumBits";
+import { TeamName } from "@/components/CountryFlag";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/paises/")({
@@ -49,7 +50,7 @@ function Paises() {
             params={{ country: r.team }}
             className="surface-card flex items-center justify-between px-4 py-3 text-sm transition-colors hover:bg-secondary/40"
           >
-            <span className="font-semibold">{r.team}</span>
+            <TeamName name={r.team} className="font-semibold" />
             <span className="text-xs text-muted-foreground">
               <span className="text-gold">{r.gold}</span>/
               <span className="text-silver">{r.silver}</span>/

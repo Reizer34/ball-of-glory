@@ -1,3 +1,4 @@
+import { TeamName } from "@/components/CountryFlag";
 import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
@@ -93,7 +94,7 @@ function Index() {
               </p>
               <p className="mt-3 text-sm">
                 <span className="text-muted-foreground">Último campeón: </span>
-                <span className="font-semibold text-gold">{last?.champion}</span>{" "}
+                <span className="font-semibold text-gold">{last?.champion && <TeamName name={last.champion} />}</span>{" "}
                 <span className="text-muted-foreground">({last?.label})</span>
               </p>
             </Link>
@@ -120,7 +121,7 @@ function Index() {
               className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-secondary/50"
             >
               <span className="w-6 font-display text-xl text-muted-foreground">{i + 1}</span>
-              <span className="flex-1 font-semibold">{m.team}</span>
+              <span className="flex-1 font-semibold"><TeamName name={m.team} /></span>
               <span className="text-gold">{m.gold}🥇</span>
               <span className="text-silver">{m.silver}🥈</span>
               <span className="text-bronze">{m.bronze}🥉</span>

@@ -32,7 +32,19 @@ import { shouldLoadMatchSetup } from "@/lib/match-editor-sync";
 import { MatchLine, MatchesNav } from "@/components/MatchBits";
 import { SectionTitle } from "@/components/PodiumBits";
 import { CountrySelect } from "@/components/CountrySelect";
-import { CountryFlag } from "@/components/CountryFlag";
+import { CountryFlag, TeamName } from "@/components/CountryFlag";
+import { QualifiedPicker, QualifiedSummary } from "@/components/QualifierPanels";
+import { defaultTeams, upcomingYears } from "@/data/schedule";
+import {
+  baseTournament,
+  joinQualifierState,
+  qualifiedByZone,
+  qualifierId,
+  splitQualifierState,
+  suggestQualified,
+  zoneGroups,
+  zonesFor,
+} from "@/data/qualifiers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,7 +67,7 @@ export const Route = createFileRoute("/partidos/")({
 const NEW = "__nueva__";
 const selectCls = "mt-1 w-full rounded-md border border-input bg-card px-3 py-2 text-sm";
 
-type Setup = { teams: number; hosts: string; mode: "auto" | "libre"; groups: GroupDef[]; second: GroupDef[] };
+type Setup = { teams: number; hosts: string; mode: "auto" | "libre"; groups: GroupDef[]; second: GroupDef[]; qualified: string[]; slots: number };
 const OTHER = "__otra__";
 type MatchForm = {
   id?: string | undefined;
@@ -92,7 +104,9 @@ function Partidos() {
   const [tournamentId, setTournamentId] = useState(nationalTournaments[0]?.id ?? "mundial");
   const [choice, setChoice] = useState(NEW);
   const [newYear, setNewYear] = useState(2030);
-  const [setup, setSetup] = useState<Setup>({ teams: 48, hosts: "", mode: "auto", groups: autoGroups(48), second: [] });
+  const [phase, setPhase] = useState<"final" | "elim">("final");
+  const [zoneId, setZoneId] = useState("");
+  const [setup, setSetup] = useState<Setup>({ teams: 48, hosts: "", mode: "auto", groups: autoGroups(48), second: [], qualified: [], slots: 0 });
   const [dirty, setDirty] = useState(false);
   const [form, setForm] = useState<MatchForm>(emptyMatch());
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -102,49 +116,67 @@ function Partidos() {
   const tournament = nationalTournaments.find((t) => t.id === tournamentId) ?? nationalTournaments[0];
   const official = tournament?.editions.find((e) => e.label === choice);
   const label = choice === NEW ? String(newYear) : choice;
-  const historical = tournamentId === "mundial" ? undefined : historicalImportFor(tournamentId, label);
+  const zones = zonesFor(tournamentId);
+  const zone = phase === "elim" ? zones.find((z) => z.id === zoneId) ?? zones[0] : undefined;
+  const isQualifier = !!zone;
+  // Id con el que se guardan grupos y partidos: el del torneo o el de la zona de eliminatorias.
+  const compId = zone ? qualifierId(tournamentId, zone.id) : tournamentId;
+  const competitionName = zone ? `Eliminatorias ${tournament?.shortName} · ${zone.name}` : tournament?.shortName;
+  const historical = tournamentId === "mundial" || isQualifier ? undefined : historicalImportFor(tournamentId, label);
   const year = choice === NEW ? newYear : official?.year ?? Number(label.replace(/[^0-9]/g, ""));
-  const savedSetup = setups?.find((s) => s.tournament_id === tournamentId && s.edition_label === label);
-  const ownEditions = (setups ?? []).filter((s) => s.tournament_id === tournamentId && !tournament?.editions.some((e) => e.label === s.edition_label));
+  const savedSetup = setups?.find((s) => s.tournament_id === compId && s.edition_label === label);
+  // Una edición propia aparece aunque por ahora solo tenga eliminatorias.
+  const ownEditions = [...new Set((setups ?? [])
+    .filter((s) => baseTournament(s.tournament_id) === tournamentId && !tournament?.editions.some((e) => e.label === s.edition_label))
+    .map((s) => s.edition_label))].sort();
   // Simulación guardada para esta edición: une los partidos con lo que ya cargaste en Simulaciones.
-  const sim = sims?.find((s) => s.tournament_id === tournamentId && String(s.year) === label);
+  const sim = isQualifier ? undefined : sims?.find((s) => s.tournament_id === tournamentId && String(s.year) === label);
   const simEditions = (sims ?? [])
     .filter((s) => s.tournament_id === tournamentId)
     .map((s) => String(s.year))
-    .filter((l, i, all) => all.indexOf(l) === i && !tournament?.editions.some((e) => e.label === l) && !ownEditions.some((o) => o.edition_label === l))
+    .filter((l, i, all) => all.indexOf(l) === i && !tournament?.editions.some((e) => e.label === l) && !ownEditions.includes(l))
     .sort();
   const simLabels = new Set((sims ?? []).filter((s) => s.tournament_id === tournamentId).map((s) => String(s.year)));
-  const participants = editionParticipants(
+  const zoneQualified = qualifiedByZone(setups ?? [], tournamentId, label);
+  const suggestedYears = upcomingYears(tournamentId, [...ownEditions, ...simEditions]);
+  const participants = isQualifier ? [] : editionParticipants(
     sim ? { champion: sim.champion, runnerUp: sim.runner_up, third: sim.third, fourth: sim.fourth, placements: sim.placements } : official,
   );
 
   // Cargar la configuración guardada o partir de los datos oficiales, sin tocarlos.
   useEffect(() => {
     if (!setupsReady) return;
-    const editionKey = JSON.stringify([user?.id, tournamentId, label]);
+    const editionKey = JSON.stringify([user?.id, compId, label]);
     if (!shouldLoadMatchSetup(loadedEdition.current, editionKey, dirty)) return;
     loadedEdition.current = editionKey;
     if (savedSetup) {
-      setSetup({ teams: savedSetup.teams, hosts: savedSetup.hosts.join(", "), mode: savedSetup.group_mode, groups: savedSetup.groups, second: savedSetup.second_groups });
+      const stored = splitQualifierState(savedSetup.second_groups);
+      setSetup({ teams: savedSetup.teams, hosts: savedSetup.hosts.join(", "), mode: savedSetup.group_mode, groups: savedSetup.groups, second: stored.second, qualified: stored.qualified, slots: stored.slots ?? zone?.slots ?? 0 });
     } else {
-      const teams = sim?.teams || official?.teams || 16;
-      const hosts = sim?.hosts.length ? sim.hosts : official?.hosts ?? [];
-      setSetup({ teams, hosts: hosts.join(", "), mode: "auto", groups: autoGroups(teams), second: [] });
+      const finalSetup = setups?.find((s) => s.tournament_id === tournamentId && s.edition_label === label);
+      const hosts = sim?.hosts.length ? sim.hosts : finalSetup?.hosts.length ? finalSetup.hosts : official?.hosts ?? [];
+      if (zone) {
+        const teams = Math.max(2, zone.groups * zone.size || zone.slots * 3);
+        setSetup({ teams, hosts: hosts.join(", "), mode: "libre", groups: zoneGroups(zone), second: [], qualified: [], slots: zone.slots });
+      } else {
+        const teams = sim?.teams || official?.teams || defaultTeams(tournamentId);
+        setSetup({ teams, hosts: hosts.join(", "), mode: "auto", groups: autoGroups(teams), second: [], qualified: [], slots: 0 });
+      }
     }
     setDirty(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, tournamentId, label, setupsReady, savedSetup?.id, sim?.id]);
+  }, [user?.id, compId, label, setupsReady, savedSetup?.id, sim?.id]);
 
   // Only choosing a different edition clears the editor, never a background read or save.
   useEffect(() => {
     setForm(emptyMatch());
     setOpenGroups({});
     setFreeTeam({ home: false, away: false });
-  }, [user?.id, tournamentId, label]);
+  }, [user?.id, compId, label]);
 
   const editionMatches = useMemo(
-    () => (matches ?? []).filter((m) => m.tournament_id === tournamentId && m.edition_label === label),
-    [matches, tournamentId, label],
+    () => (matches ?? []).filter((m) => m.tournament_id === compId && m.edition_label === label),
+    [matches, compId, label],
   );
   const result = useMemo(() => computeEditionResult(setup.groups, editionMatches, setup.second), [setup.groups, setup.second, editionMatches]);
   const autoStages: Stage[] = setup.second.length ? ["group", "group2", "sf", "third", "final"] : ["group", ...knockoutStagesFor(setup.teams)];
@@ -178,15 +210,17 @@ function Partidos() {
   };
 
   async function persistSetup() {
+    if (!Number.isInteger(year) || year < 1900 || year > 2200) throw new Error("Revisá el año de la edición.");
+    const second = setup.second.map((g) => ({ ...g, teams: g.teams.map((t) => (t ? canonicalTeam(t) : "")) }));
     await saveSetup.mutateAsync({
-      tournament_id: tournamentId,
+      tournament_id: compId,
       edition_label: label,
       year,
       teams: setup.teams,
       hosts: setup.hosts.split(",").map((s) => s.trim()).filter(Boolean),
       group_mode: setup.mode,
       groups: setup.groups.map((g) => ({ ...g, teams: g.teams.map((t) => (t ? canonicalTeam(t) : "")) })),
-      second_groups: setup.second.map((g) => ({ ...g, teams: g.teams.map((t) => (t ? canonicalTeam(t) : "")) })),
+      second_groups: isQualifier ? joinQualifierState(second, setup.qualified, setup.slots) : second,
     });
     setDirty(false);
   }
@@ -225,7 +259,7 @@ function Partidos() {
       if (!savedSetup || dirty) await persistSetup();
       await saveMatch.mutateAsync({
         id: form.id,
-        tournament_id: tournamentId,
+        tournament_id: compId,
         edition_label: label,
         year,
         stage: form.stage,
@@ -344,6 +378,15 @@ function Partidos() {
     );
   };
   const views = buildMatchViews(editionMatches, false);
+  const hostList = setup.hosts.split(",").map((s) => s.trim()).filter(Boolean);
+  const fromQualifiers = zoneQualified.flatMap((z) => z.teams);
+  const finalList = [...new Set([...hostList, ...fromQualifiers].map((t) => canonicalTeam(t)))];
+  const zoneParticipants = [...new Set(
+    [...setup.groups, ...setup.second].flatMap((g) => g.teams)
+      .concat(editionMatches.flatMap((m) => [m.home, m.away]))
+      .filter(Boolean)
+      .map((t) => canonicalTeam(t)),
+  )];
 
   function renderGroups(stage: Stage) {
     const list = groupsOf(stage);
@@ -378,7 +421,7 @@ function Partidos() {
                       {table.map((r, i) => (
                         <tr key={r.team} className="border-t border-border/60 text-center">
                           <td className="py-1 text-left font-semibold">{i + 1}º</td>
-                          <td className="text-left"><span className="mr-1"><CountryFlag country={r.team} /></span>{r.team}</td>
+                          <td className="text-left"><TeamName name={r.team} /></td>
                           <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td><td>{r.gf}</td><td>{r.ga}</td><td>{r.gd}</td>
                           <td className="font-semibold text-primary">{r.points}</td>
                         </tr>
@@ -427,7 +470,7 @@ function Partidos() {
       <div className="surface-card mb-6 grid gap-4 p-4 sm:grid-cols-3">
         <div>
           <Label htmlFor="m-tournament">Copa</Label>
-          <select id="m-tournament" value={tournamentId} onChange={(e) => { setTournamentId(e.target.value); setChoice(NEW); }} className={selectCls}>
+          <select id="m-tournament" value={tournamentId} onChange={(e) => { setTournamentId(e.target.value); setChoice(NEW); setPhase("final"); setZoneId(""); setNewYear(upcomingYears(e.target.value)[0] ?? 2030); }} className={selectCls}>
             {nationalTournaments.map((t) => <option key={t.id} value={t.id}>{t.shortName}</option>)}
           </select>
         </div>
@@ -437,7 +480,7 @@ function Partidos() {
             <option value={NEW}>Nueva edición…</option>
             {ownEditions.length > 0 && (
               <optgroup label="Mis ediciones">
-                {ownEditions.map((s) => <option key={s.id} value={s.edition_label}>{s.edition_label}</option>)}
+                {ownEditions.map((l) => <option key={l} value={l}>{l}</option>)}
               </optgroup>
             )}
             {simEditions.length > 0 && (
@@ -454,6 +497,28 @@ function Partidos() {
           <div>
             <Label htmlFor="m-year">Año</Label>
             <Input id="m-year" type="number" value={newYear} onChange={(e) => setNewYear(Number(e.target.value))} />
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {suggestedYears.map((y) => (
+                <Button key={y} type="button" size="sm" variant={y === newYear ? "default" : "outline"} aria-pressed={y === newYear} onClick={() => setNewYear(y)}>{y}</Button>
+              ))}
+            </div>
+          </div>
+        )}
+        {zones.length > 0 && (
+          <div>
+            <Label htmlFor="m-phase">Fase</Label>
+            <select id="m-phase" value={phase} onChange={(e) => setPhase(e.target.value === "elim" ? "elim" : "final")} className={selectCls}>
+              <option value="final">Torneo final</option>
+              <option value="elim">Eliminatorias</option>
+            </select>
+          </div>
+        )}
+        {zone && zones.length > 1 && (
+          <div>
+            <Label htmlFor="m-zone">Zona</Label>
+            <select id="m-zone" value={zone.id} onChange={(e) => setZoneId(e.target.value)} className={selectCls}>
+              {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            </select>
           </div>
         )}
       </div>
@@ -466,12 +531,12 @@ function Partidos() {
             Solo se agregan los cruces que faltan; tus marcadores y grupos guardados se conservan. Si no tenés grupos guardados, se crean los grupos reales de esta edición.
             El palmarés no cambia hasta que pulses «Aplicar al palmarés».
           </p>
-          <a className="text-sm text-primary underline" href={historical.source} target="_blank" rel="noreferrer">Fuente: RSSSF · {historical.name}</a>
+          <a className="text-sm text-primary underline" href={historical.source} target="_blank" rel="noreferrer">Fuente: {historical.sourceName ?? "RSSSF"} · {historical.name}</a>
           <details className="text-sm">
             <summary className="cursor-pointer">Ver los {historical.matches.length} resultados verificados</summary>
             <ul className="mt-3 space-y-2">
               {historical.matches.map((m, index) => <li key={`${m.stage}-${m.home}-${m.away}-${index}`}>
-                {m.played_on} · {m.group_name ? `Grupo ${m.group_name}` : stageLabel(m.stage)} · {m.home} {m.home_goals}–{m.away_goals} {m.away}
+                {m.played_on} · {m.group_name ? `Grupo ${m.group_name}` : stageLabel(m.stage)} · <TeamName name={m.home} /> {m.home_goals}–{m.away_goals} <TeamName name={m.away} />
                 {m.extra_time ? " · prórroga" : ""}{m.home_pens != null ? ` · penales ${m.home_pens}–${m.away_pens}` : ""}
               </li>)}
             </ul>
@@ -490,7 +555,12 @@ function Partidos() {
       )}
 
       <section className="surface-card mb-6 space-y-4 p-4">
-        <h2 className="text-2xl">{tournament?.shortName} {label}</h2>
+        <h2 className="text-2xl">{competitionName} {label}</h2>
+        {choice === NEW && (
+          <p className="-mt-2 text-xs text-muted-foreground">
+            Edición nueva: elegí la sede y las selecciones y tocá «Guardar grupos» para que quede en «Mis ediciones».
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <Label htmlFor="m-teams">Participantes</Label>
@@ -504,7 +574,12 @@ function Partidos() {
             <CountrySelect id="m-hosts" multiple value={setup.hosts} onChange={(hosts) => updateSetup({ hosts })} />
           </div>
         </div>
-        <fieldset>
+        {isQualifier && (
+          <p className="text-xs text-muted-foreground">
+            En eliminatorias los grupos y rondas son libres. Para ida y vuelta en un grupo, cargá los dos partidos. En repechajes usá de dieciseisavos a semifinales: «Final» admite un solo cruce.
+          </p>
+        )}
+        <fieldset className={isQualifier ? "hidden" : ""}>
           <legend className="mb-2 text-sm font-semibold">Fase de grupos</legend>
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant={setup.mode === "auto" ? "default" : "outline"} aria-pressed={setup.mode === "auto"}
@@ -522,6 +597,20 @@ function Partidos() {
               : "Agregá los grupos y selecciones que quieras; en los partidos podés usar cualquier ronda."}
           </p>
         </fieldset>
+        {!isQualifier && fromQualifiers.length > 0 && (
+          <QualifiedSummary
+            zones={zoneQualified}
+            total={finalList.length}
+            teams={setup.teams}
+            onDistribute={() => {
+              const r = fillGroups(setup.groups, finalList);
+              updateSetup({ groups: r.groups });
+              setOpenGroups({});
+              if (r.leftover.length) toast.warning(`No entraron ${r.leftover.length} selecciones: agregá lugares en los grupos.`);
+              else toast.success("Clasificados repartidos en los grupos. Podés moverlos con las flechas.");
+            }}
+          />
+        )}
         {participants.length > 0 && (() => {
           const placed = new Set(setup.groups.flatMap((g) => g.teams.filter(Boolean).map((t) => canonicalTeam(t))));
           const missing = participants.filter((t) => !placed.has(t));
@@ -536,7 +625,7 @@ function Partidos() {
               <ul className="mb-3 flex flex-wrap gap-1.5">
                 {participants.map((t) => (
                   <li key={t} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${placed.has(t) ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>
-                    <CountryFlag country={t} /> {t}
+                    <TeamName name={t} />
                   </li>
                 ))}
               </ul>
@@ -681,6 +770,20 @@ function Partidos() {
         </form>
 
         <div className="space-y-6">
+          {isQualifier ? (
+            <QualifiedPicker
+              participants={zoneParticipants}
+              qualified={setup.qualified}
+              slots={setup.slots}
+              dirty={dirty}
+              saving={saveSetup.isPending}
+              warnings={result.warnings.filter((w) => !w.startsWith("La final"))}
+              onSlots={(slots) => updateSetup({ slots })}
+              onChange={(qualified) => updateSetup({ qualified })}
+              onSuggest={() => updateSetup({ qualified: suggestQualified(setup.groups, setup.second, editionMatches, setup.slots) })}
+              onSave={() => void onSaveSetup()}
+            />
+          ) : (
           <section className="surface-card p-4">
             <h2 className="mb-2 text-2xl">Puestos calculados</h2>
             {result.ranking.length === 0 ? (
@@ -692,8 +795,7 @@ function Partidos() {
                   {result.ranking.map((p) => (
                     <li key={p.team} className="flex items-center gap-2 border-b border-border/40 py-1">
                       <span className="w-8 font-display text-lg text-primary">{p.place}º</span>
-                      <CountryFlag country={p.team} />
-                      <span className="min-w-0 flex-1 break-words">{p.team}</span>
+                      <TeamName name={p.team} className="flex-1" />
                       <span className="text-xs text-muted-foreground">{stageForPlace(p.place, Math.max(setup.teams, result.ranking.length))}</span>
                       <span className="w-14 text-right text-xs font-semibold">{editionPoints({ teams: Math.max(setup.teams, result.ranking.length) }, p.place)} pts</span>
                     </li>
@@ -709,6 +811,7 @@ function Partidos() {
               </>
             )}
           </section>
+          )}
 
           <section>
             <h2 className="mb-3 text-2xl">Partidos ({editionMatches.length})</h2>

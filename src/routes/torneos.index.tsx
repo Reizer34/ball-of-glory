@@ -2,6 +2,7 @@ import { useWithSims } from "@/hooks/useWithSims";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { nationalTournaments } from "@/data/nations";
 import { SectionTitle } from "@/components/PodiumBits";
+import { TeamName } from "@/components/CountryFlag";
 import { useTournaments } from "@/lib/simulations";
 import { useAuth } from "@/lib/auth";
 import { Switch } from "@/components/ui/switch";
@@ -58,7 +59,7 @@ function TorneosIndex() {
               <p className="mt-2 text-sm text-muted-foreground">{t.blurb}</p>
               <p className="mt-3 text-xs uppercase tracking-widest text-primary/80">
                 {t.editions.length} ediciones · desde {t.since}
-                {last ? ` · último campeón ${last.champion} (${last.label})` : ""}
+                {last?.champion ? <> · último campeón <TeamName name={last.champion} /> ({last.label})</> : ""}
               </p>
             </Link>
           );

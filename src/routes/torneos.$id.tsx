@@ -6,6 +6,7 @@ import { Medal, SectionTitle, TeamLink } from "@/components/PodiumBits";
 import { buildMedalTable } from "@/data/compute";
 import { Badge } from "@/components/ui/badge";
 import { stageForPlace } from "@/data/placements";
+import { TeamList } from "@/components/CountryFlag";
 
 export const Route = createFileRoute("/torneos/$id")({
   loader: ({ params }) => {
@@ -81,7 +82,7 @@ function TournamentPage() {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{e.hosts.join(", ") || "—"}</td>
+                  <td className="px-4 py-3 text-muted-foreground"><TeamList names={e.hosts} /></td>
                   {e.pending ? (
                     <td colSpan={5} className="px-4 py-3 italic text-muted-foreground">
                       {e.note ?? "Sin datos confirmados"}

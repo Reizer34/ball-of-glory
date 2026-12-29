@@ -2,6 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { historicalEditionFor, historicalEditions, historicalImportFor, missingEditionMatches } from "./historical-national";
 import { computeEditionResult, matchWinner } from "./matches";
+import { canonicalTeam } from "./compute";
+import { findCountry } from "./countries";
+import { nationalTournaments } from "./nations";
 
 const expected = [
   ["copa-africa-2004", 32, 24, 16],
@@ -20,13 +23,14 @@ const expected = [
 describe("catálogo de partidos históricos", () => {
   it("excluye el Mundial de la importación y mantiene las nueve ediciones regionales 2006–2009", () => {
     assert.equal(historicalImportFor("mundial", "2006"), undefined);
-    const regional = historicalEditions.filter(e => Number(e.label) >= 2006 && historicalImportFor(e.tournamentId, e.label));
+    const regional = historicalEditions.filter(e => Number(e.label) >= 2006 && Number(e.label) <= 2009 && historicalImportFor(e.tournamentId, e.label));
     assert.equal(regional.length, 9);
     assert.equal(regional.reduce((sum, e) => sum + e.matches.length, 0), 231);
   });
   it("contiene las once ediciones con todos sus partidos, grupos y participantes", () => {
-    assert.equal(historicalEditions.length, expected.length);
-    assert.equal(historicalEditions.reduce((sum, edition) => sum + edition.matches.length, 0), 327);
+    const curated = historicalEditions.filter((e) => Number(e.label) < 2015);
+    assert.equal(curated.length, expected.length);
+    assert.equal(curated.reduce((sum, edition) => sum + edition.matches.length, 0), 327);
     for (const [id, total, groupMatches, teams] of expected) {
       const edition = historicalEditions.find((item) => item.id === id);
       assert.ok(edition, id);
@@ -110,4 +114,35 @@ describe("podiums derivados de los resultados reales", () => {
     assert.equal(final.away_pens, 3);
     assert.equal(matchWinner(final), "Italia");
   });
+});
+
+describe("catálogo 2015–2026", () => {
+  const recent = historicalEditions.filter((e) => Number(e.label) >= 2015);
+
+  it("trae las 26 ediciones continentales y la Confederaciones 2017, sin el Mundial", () => {
+    assert.equal(recent.length, 26);
+    assert.equal(recent.reduce((sum, e) => sum + e.matches.length, 0), 922);
+    assert.equal(recent.some((e) => e.tournamentId === "mundial"), false);
+    assert.equal(new Set(historicalEditions.map((e) => e.id)).size, historicalEditions.length);
+  });
+
+  for (const edition of recent) {
+    it(`${edition.name}: el podio calculado coincide con el palmarés oficial`, () => {
+      const official = nationalTournaments.find((t) => t.id === edition.tournamentId)?.editions.find((e) => e.label === edition.label);
+      assert.ok(official, edition.id);
+      const result = computeEditionResult(edition.groups, edition.matches);
+      assert.equal(result.champion, canonicalTeam(official.champion ?? ""));
+      assert.equal(result.runnerUp, canonicalTeam(official.runnerUp ?? ""));
+      if (edition.matches.some((m) => m.stage === "third")) {
+        assert.deepEqual(result.third, official.third.map(canonicalTeam));
+        assert.deepEqual(result.fourth, official.fourth.map(canonicalTeam));
+      }
+      assert.deepEqual(result.warnings, []);
+      assert.equal(result.ranking.length, official.teams);
+      for (const match of edition.matches) {
+        assert.ok(findCountry(match.home), match.home);
+        assert.ok(findCountry(match.away), match.away);
+      }
+    });
+  }
 });

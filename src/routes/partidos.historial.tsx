@@ -5,6 +5,8 @@ import { canonicalTeam } from "@/data/compute";
 import { useAuth } from "@/lib/auth";
 import { useMatches } from "@/lib/matches";
 import { buildMatchViews, headToHead } from "@/lib/match-views";
+import { baseTournament } from "@/data/qualifiers";
+import { TeamName } from "@/components/CountryFlag";
 import { MatchLine, MatchesNav } from "@/components/MatchBits";
 import { SectionTitle } from "@/components/PodiumBits";
 import { CountrySelect } from "@/components/CountrySelect";
@@ -43,7 +45,7 @@ function Historial() {
   const setB = setTeam("b");
   const teamA = a ? canonicalTeam(a) : "";
   const teamB = b ? canonicalTeam(b) : "";
-  const all = buildMatchViews(user ? data : []).filter((m) => tournament === "todos" || m.tournamentId === tournament);
+  const all = buildMatchViews(user ? data : []).filter((m) => tournament === "todos" || baseTournament(m.tournamentId) === tournament);
   const list = all.filter((m) => {
     const has = (t: string) => m.home === t || m.away === t;
     if (teamA && teamB) return has(teamA) && has(teamB);
@@ -86,16 +88,16 @@ function Historial() {
 
       {h2h && (
         <div className="surface-card mb-6 p-4">
-          <h2 className="mb-3 text-xl">{teamA} vs {teamB}</h2>
+          <h2 className="mb-3 flex flex-wrap items-center gap-2 text-xl"><TeamName name={teamA} /> vs <TeamName name={teamB} /></h2>
           <div className="grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
             {[
               ["Partidos", h2h.played],
-              [`Ganó ${teamA}`, h2h.winsA],
+              [<>Ganó <TeamName name={teamA} /></>, h2h.winsA],
               ["Empates", h2h.draws],
-              [`Ganó ${teamB}`, h2h.winsB],
+              [<>Ganó <TeamName name={teamB} /></>, h2h.winsB],
               ["Goles", `${h2h.goalsA}-${h2h.goalsB}`],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-md bg-secondary/60 px-2 py-3">
+            ].map(([label, value], i) => (
+              <div key={i} className="rounded-md bg-secondary/60 px-2 py-3">
                 <p className="font-display text-3xl text-primary">{value}</p>
                 <p className="text-xs text-muted-foreground">{label}</p>
               </div>

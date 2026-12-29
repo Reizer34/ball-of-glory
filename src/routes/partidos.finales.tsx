@@ -4,6 +4,7 @@ import { nationalTournaments } from "@/data/nations";
 import { useAuth } from "@/lib/auth";
 import { useMatches } from "@/lib/matches";
 import { buildMatchViews } from "@/lib/match-views";
+import { parseQualifierId } from "@/data/qualifiers";
 import { MatchLine, MatchesNav } from "@/components/MatchBits";
 import { SectionTitle } from "@/components/PodiumBits";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ function Finales() {
   const { user } = useAuth();
   const { data } = useMatches();
   const [filter, setFilter] = useState("todos");
-  const finals = buildMatchViews(user ? data : []).filter((m) => m.stage === "final" && (filter === "todos" || m.tournamentId === filter));
+  const finals = buildMatchViews(user ? data : []).filter((m) => m.stage === "final" && !parseQualifierId(m.tournamentId) && (filter === "todos" || m.tournamentId === filter));
 
   return (
     <div>

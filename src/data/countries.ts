@@ -1155,6 +1155,7 @@ export const countries: Country[] = [
   {
     "code": "PS",
     "name": "Territorios Palestinos",
+    "aliases": ["Palestina", "Palestine"],
     "flag": "🇵🇸"
   },
   {

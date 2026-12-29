@@ -1,7 +1,7 @@
 import { Trophy } from "lucide-react";
 import { canonicalTeam } from "@/data/compute";
 import { findCountry } from "@/data/countries";
-import { CountryFlag } from "@/components/CountryFlag";
+import { CountryFlag, TeamList } from "@/components/CountryFlag";
 import { championTitles, titleDetail, type ChampionTitle } from "@/data/champion-titles";
 import type { Tournament } from "@/data/parse";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ function TitleBadge({ title }: { title: ChampionTitle }) {
       <PopoverContent className="max-w-[calc(100vw-2rem)]" side="top">
         <p className="mb-2 text-xs uppercase text-primary">{title.tournamentName} · {title.edition.label}</p>
         <p className="text-sm font-medium">{detail}</p>
-        {title.edition.hosts.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Sede: {title.edition.hosts.join(", ")}</p>}
+        {title.edition.hosts.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Sede: <TeamList names={title.edition.hosts} /></p>}
         {title.edition.note && <p className="mt-2 text-xs text-muted-foreground">{title.edition.note}</p>}
       </PopoverContent>
     </Popover>

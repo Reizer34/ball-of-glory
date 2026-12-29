@@ -11,6 +11,8 @@ import { CountryStageSummary } from "@/components/CountryStageSummary";
 import { Button } from "@/components/ui/button";
 import { useMatches } from "@/lib/matches";
 import { buildMatchViews } from "@/lib/match-views";
+import { baseTournament } from "@/data/qualifiers";
+import { CountryFlag, TeamList } from "@/components/CountryFlag";
 import { CountryMatchRecord } from "@/components/CountryMatchRecord";
 
 export const Route = createFileRoute("/paises/$country")({
@@ -46,9 +48,9 @@ function CountryPage() {
   const { data: matchRows } = useMatches();
   const allMatches = buildMatchViews(user ? matchRows : []).filter((m) => m.home === country || m.away === country);
   const played = tournaments.filter(
-    (t) => all.some((r) => r.tournamentId === t.id) || allMatches.some((m) => m.tournamentId === t.id),
+    (t) => all.some((r) => r.tournamentId === t.id) || allMatches.some((m) => baseTournament(m.tournamentId) === t.id),
   );
-  const matches = filter === "todos" ? allMatches : allMatches.filter((m) => m.tournamentId === filter);
+  const matches = filter === "todos" ? allMatches : allMatches.filter((m) => baseTournament(m.tournamentId) === filter);
   const results = filter === "todos" ? all : all.filter((r) => r.tournamentId === filter);
   const preds = predecessorsOf(country);
 
@@ -60,10 +62,10 @@ function CountryPage() {
 
   return (
     <div>
-      <SectionTitle kicker="Historial" title={country} />
+      <SectionTitle kicker="Historial" title={<span className="inline-flex items-center gap-3"><CountryFlag country={country} />{country}</span>} />
       {preds.length > 0 && (
         <p className="-mt-3 mb-4 text-sm text-muted-foreground">
-          Incluye los resultados de {preds.join(", ")}.
+          Incluye los resultados de <TeamList names={preds} />.
         </p>
       )}
       {played.length > 0 && (
@@ -140,7 +142,7 @@ function CountryPage() {
                       )}
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">
-                      {r.edition.hosts.join(", ") || "—"}
+                      <TeamList names={r.edition.hosts} />
                       {r.host && <span className="ml-2 text-accent">(local)</span>}
                     </td>
                     <td className="px-4 py-2">

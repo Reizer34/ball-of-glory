@@ -1,5 +1,7 @@
 import { canonicalTeam } from "./compute";
-import type { GroupDef, Match } from "./matches";
+import type { GroupDef, Match, Stage } from "./matches";
+import { recentEditions, type CompactEdition } from "./recent-national";
+import { nationalTournaments } from "./nations";
 import { africa2004Groups, africa2004Matches, africa2004Source } from "./africa-2004";
 
 /** Edición histórica que la persona usuaria puede incorporar explícitamente a sus partidos privados. */
@@ -9,6 +11,8 @@ export type HistoricalEdition = {
   label: string;
   name: string;
   source: string;
+  /** Nombre visible de la fuente; si falta, es RSSSF. */
+  sourceName?: string;
   hosts: string[];
   groups: GroupDef[];
   matches: Match[];
@@ -18,7 +22,7 @@ export type HistoricalEdition = {
  * Resultados verificados en RSSSF. Son datos de referencia: no se escriben hasta que
  * la persona usuaria solicita explícitamente la carga de la edición correspondiente.
  */
-export const historicalEditions: HistoricalEdition[] = [
+const curatedEditions: HistoricalEdition[] = [
   {
     id: "copa-africa-2004",
     tournamentId: "copa-africa",
@@ -4041,6 +4045,43 @@ export const historicalEditions: HistoricalEdition[] = [
     ]
   }
 ];
+
+const stageCodes: Record<string, Stage> = { g: "group", r16: "r16", qf: "qf", sf: "sf", third: "third", final: "final" };
+
+function parseRow(row: string): Match {
+  const [date = "", stage = "", group = "", home = "", hg, ag, away = "", hp, ap, et] = row.split("|");
+  return {
+    stage: stageCodes[stage] ?? "group",
+    group_name: group || null,
+    home,
+    away,
+    home_goals: Number(hg),
+    away_goals: Number(ag),
+    home_pens: hp ? Number(hp) : null,
+    away_pens: ap ? Number(ap) : null,
+    extra_time: et === "1",
+    played_on: date,
+  };
+}
+
+/** Sedes y nombre salen del palmarés oficial, para no repetir el dato en dos lugares. */
+function expandEdition(edition: CompactEdition): HistoricalEdition {
+  const official = nationalTournaments.find((t) => t.id === edition.tournamentId)?.editions.find((e) => e.label === edition.label);
+  return {
+    id: `${edition.tournamentId}-${edition.label}`,
+    tournamentId: edition.tournamentId,
+    label: edition.label,
+    name: edition.name,
+    source: "https://github.com/martj42/international_results",
+    sourceName: "martj42/international_results",
+    hosts: official?.hosts ?? [],
+    groups: Object.entries(edition.groups).map(([name, teams]) => ({ name, teams })),
+    matches: edition.rows.map(parseRow),
+  };
+}
+
+export const historicalEditions: HistoricalEdition[] = [...curatedEditions, ...recentEditions.map(expandEdition)];
+
 
 export function historicalEditionFor(tournamentId: string, label: string): HistoricalEdition | undefined {
   return historicalEditions.find((edition) => edition.tournamentId === tournamentId && edition.label === label);

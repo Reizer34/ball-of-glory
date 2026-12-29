@@ -1,10 +1,16 @@
 import { nationalTournaments } from "@/data/nations";
 import { officialFinals } from "@/data/finals";
 import { canonicalTeam } from "@/data/compute";
+import { parseQualifierId, zoneName } from "@/data/qualifiers";
 import type { MatchView } from "@/components/MatchBits";
 import type { MatchRow } from "./matches";
 
-const shortName = (id: string) => nationalTournaments.find((t) => t.id === id)?.shortName ?? id;
+const shortName = (id: string): string => {
+  const qualifier = parseQualifierId(id);
+  if (!qualifier) return nationalTournaments.find((t) => t.id === id)?.shortName ?? id;
+  const zone = qualifier.zone === "general" ? "" : ` · ${zoneName(qualifier.base, qualifier.zone)}`;
+  return `Eliminatorias ${shortName(qualifier.base)}${zone}`;
+};
 
 /** Partidos cargados por el usuario con nombres unificados. Las finales oficiales solo se suman si se piden explícitamente. */
 export function buildMatchViews(mine: MatchRow[] | undefined, includeOfficial = false): MatchView[] {

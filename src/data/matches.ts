@@ -128,8 +128,8 @@ export function groupQualifiers(groups: GroupDef[], matches: Match[], stage: Sta
  * perdedores de semifinal para el tercer puesto o los clasificados de los grupos.
  */
 export function knockoutCandidates(stage: Stage, stages: Stage[], groups: GroupDef[], secondGroups: GroupDef[], matches: Match[]): string[] {
-  const winnersOf = (s: Stage) => decided(matches.filter((m) => m.stage === s)).map((m) => matchWinner(m)).filter((t): t is string => !!t).map((t) => canonicalTeam(t));
-  if (stage === "third") return decided(matches.filter((m) => m.stage === "sf")).map((m) => matchLoser(m)).filter((t): t is string => !!t).map((t) => canonicalTeam(t));
+  const winnersOf = (s: Stage) => decidedTies(matches.filter((m) => m.stage === s)).map((m) => matchWinner(m)).filter((t): t is string => !!t).map((t) => canonicalTeam(t));
+  if (stage === "third") return decidedTies(matches.filter((m) => m.stage === "sf")).map((m) => matchLoser(m)).filter((t): t is string => !!t).map((t) => canonicalTeam(t));
   const order = stages.filter((s) => s !== "third");
   const prev = order[order.indexOf(stage) - 1];
   const size = stage === "final" ? 2 : ROUND_SIZE[stage] ?? 0;
@@ -167,7 +167,7 @@ export function pendingTies(list: Match[]): Match[] {
  * Resultados que definen cada cruce: la ida y la vuelta se suman en un global (si falta una, el cruce queda pendiente)
  * y un desempate reemplaza al cruce empatado original.
  */
-function decided(list: Match[]): Match[] {
+export function decidedTies(list: Match[]): Match[] {
   const out: Match[] = [];
   const used = new Set<Match>();
   for (const m of list) {
@@ -226,7 +226,7 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
   }
 
   const assigned = new Map<string, number>();
-  const final = decided(matches.filter((m) => m.stage === "final")).find((m) => m.is_replay) ?? decided(matches.filter((m) => m.stage === "final"))[0];
+  const final = decidedTies(matches.filter((m) => m.stage === "final")).find((m) => m.is_replay) ?? decidedTies(matches.filter((m) => m.stage === "final"))[0];
   let champion: string | null = null;
   let runnerUp: string | null = null;
   if (final) {
@@ -237,7 +237,7 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
 
   const third: string[] = [];
   const fourth: string[] = [];
-  const thirdMatch = decided(matches.filter((m) => m.stage === "third"))[0];
+  const thirdMatch = decidedTies(matches.filter((m) => m.stage === "third"))[0];
   if (thirdMatch) {
     const w = matchWinner(thirdMatch);
     const l = matchLoser(thirdMatch);
@@ -245,7 +245,7 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
     else warnings.push("El partido por el tercer puesto está empatado: cargá los penales.");
   } else {
     // Sin partido por el tercer puesto: el 3º es el perdedor de semifinal con mejor campaña y el otro queda 4º.
-    const losers = decided(matches.filter((x) => x.stage === "sf"))
+    const losers = decidedTies(matches.filter((x) => x.stage === "sf"))
       .map((m) => matchLoser(m))
       .filter((t): t is string => !!t)
       .map((t) => c(t))
@@ -280,7 +280,7 @@ export function computeEditionResult(groups: GroupDef[], matches: Match[], secon
     if (ranking[3]) fourth.push(ranking[3].team);
   }
 
-  for (const m of decided(matches)) {
+  for (const m of decidedTies(matches)) {
     if (!isGroupStage(m.stage) && m.stage !== "final" && m.stage !== "third" && !matchWinner(m)) {
       warnings.push(`${m.home} vs ${m.away} (${stageLabel(m.stage)}) está empatado sin penales.`);
     }

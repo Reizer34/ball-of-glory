@@ -167,7 +167,7 @@ const ofc = `
 2008|Varias sedes|4|Nueva Zelanda|Nueva Caledonia|Fiyi|Vanuatu
 2012|Islas Salomón|8|Tahití|Nueva Caledonia|Nueva Zelanda|Islas Salomón
 2016|Papúa Nueva Guinea|8|Nueva Zelanda|Papúa Nueva Guinea|Islas Salomón|Nueva Caledonia
-2024|Varias sedes|8|Nueva Zelanda|Vanuatu|Fiyi|Tahití
+2024|Varias sedes|7|Nueva Zelanda|Vanuatu|Tahití|Fiyi
 `;
 
 const concacaf = `
